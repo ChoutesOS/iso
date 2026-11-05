@@ -128,12 +128,12 @@ INITRD /%INSTALL_DIR%/boot/%ARCH%/initramfs-${KERNEL}.img
 APPEND archisobasedir=%INSTALL_DIR% archisosearchuuid=%ARCHISO_UUID% %KERNEL_PARAMS% nomodeset
 MENU
 
-# Boot menu branding and boot splash.
+# Boot menu branding and boot splash; no kernel or udev messages before the splash.
 grep -rl "Arch Linux" "${PROFILE}/efiboot" "${PROFILE}/syslinux" "${PROFILE}/grub" 2>/dev/null \
   | xargs -r sed -i 's/Arch Linux/ChoutesOS/g'
 for file in "${PROFILE}"/efiboot/loader/entries/*.conf "${PROFILE}"/syslinux/*.cfg; do
   [[ -f "${file}" ]] || continue
-  sed -i -E '/archisobasedir/{/ splash/!s/$/ quiet splash/}' "${file}"
+  sed -i -E '/archisobasedir/{/ splash/!s/$/ quiet splash loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0/}' "${file}"
 done
 initcpio="${PROFILE}/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
 sed -i -E '/^HOOKS=/ s/\budev\b/udev plymouth/' "${initcpio}"

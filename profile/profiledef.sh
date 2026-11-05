@@ -5,7 +5,7 @@ iso_name="choutesos"
 iso_label="CHOUTESOS_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
 iso_publisher="ChoutesOS <https://choutes.com>"
 iso_application="ChoutesOS Live and Installation Medium"
-iso_version="$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)"
+iso_version="$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m)"
 install_dir="arch"
 buildmodes=('iso')
 bootmodes=('bios.syslinux'
@@ -24,4 +24,5 @@ file_permissions=(
   ["/usr/local/bin/choutesos-live-setup"]="0:0:755"
   ["/usr/local/bin/choutesos-install"]="0:0:755"
   ["/usr/local/bin/choutesos-installer-session"]="0:0:755"
+  ["/usr/local/bin/choutesos-remove-medium"]="0:0:755"
 )

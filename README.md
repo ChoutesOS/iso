@@ -3,19 +3,9 @@
 </p>
 
 <p align="center">
-  <a href="https://choutes.com">Website</a> &middot;
-  <a href="https://github.com/ChoutesOS/choutesos/discussions">Discussions</a> &middot;
-  <a href="https://discord.gg/nYdsKv7Fra">Discord</a> &middot;
-  <a href="https://github.com/ChoutesOS/choutesos/issues/new/choose">Report an issue</a> &middot;
-  <a href="https://github.com/ChoutesOS/.github/blob/main/CONTRIBUTING.md">Contributing</a> &middot;
-  <a href="https://sociabuzz.com/choutesos/donate">Donate</a>
-</p>
-<p align="center">
-  <img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-5B18E5">
-  <img alt="Based on Arch Linux" src="https://img.shields.io/badge/based%20on-Arch%20Linux-9660F8">
-  <img alt="Desktop: KDE Plasma" src="https://img.shields.io/badge/desktop-KDE%20Plasma-26223C">
-  <a href="https://discord.gg/nYdsKv7Fra"><img alt="Join the Discord server" src="https://img.shields.io/badge/chat-Discord-9660F8"></a>
-  <a href="https://sociabuzz.com/choutesos/donate"><img alt="Donate" src="https://img.shields.io/badge/donate-Sociabuzz-5B18E5"></a>
+  <a href="https://choutes.com"><b>Website</b></a> &nbsp;&middot;&nbsp;
+  <a href="https://discord.gg/nYdsKv7Fra"><b>Discord</b></a> &nbsp;&middot;&nbsp;
+  <a href="https://sociabuzz.com/choutesos/donate"><b>Donate</b></a>
 </p>
 
 # choutesos-iso
@@ -24,7 +14,7 @@ Build profile for the ChoutesOS live and installation ISO, based on [archiso](ht
 
 ## Status
 
-ChoutesOS is under active development and no ISO has been released yet. The profile in this repository produces development builds that are used for testing. Release images will be announced in the [official hub](https://github.com/ChoutesOS/choutesos) when a first image is published.
+This repository is private. It produces the development builds used for testing and the release images published on [choutes.com](https://choutes.com).
 
 ## Repository layout
 
@@ -68,11 +58,15 @@ The forms with `--disk` create a 40 GiB virtual disk for testing the installer; 
 
 ## Live session and first start
 
-The installation medium starts directly into the installer, full screen; the desktop is not shown. The installer's Network page offers to install offline or to connect to Wi-Fi or a network cable first. When the installer is closed without restarting, a menu offers to open it again, restart, or shut down. No account is created during installation: at the first start of the installed system, Plasma Setup asks for the language, keyboard, time zone, network, and computer name, and creates the first account.
+The installation medium starts directly into the installer, full screen; the Plasma desktop shell (panel and desktop) is not started. The installer's Network page offers to install offline or to connect to Wi-Fi or a network cable first. When the installer is closed without restarting, a menu offers to open it again, restart, or shut down. Before the computer restarts, the boot splash asks to remove the installation medium. No account is created during installation: at the first start of the installed system, Plasma Setup asks for the language, keyboard, time zone, network, and computer name, and creates the first account.
+
+## Version
+
+Images are named by year and month, for example `choutesos-2026.11-x86_64.iso`.
 
 ## Kernels
 
-The system requirements are listed in the [official hub](https://github.com/ChoutesOS/choutesos#system-requirements).
+The system requirements are listed on the [ChoutesOS GitHub profile](https://github.com/ChoutesOS).
 
 The image boots the [XanMod](https://xanmod.org) kernel by default, using the prebuilt `x86-64-v2` binaries published by the XanMod project (`linux-xanmod-linux-bin-x64v2`). The Arch Linux LTS kernel (`linux-lts`) is included as a second boot entry for computers that do not start with XanMod. The installer copies both kernels to the installed system.
 
@@ -89,14 +83,12 @@ The boot menu of the image is hidden by default. Hold any key (UEFI) or press `S
 
 ## Related repositories
 
-- [choutesos](https://github.com/ChoutesOS/choutesos): official hub for bug reports, feature requests, and discussions
-- [choutesos-iso](https://github.com/ChoutesOS/choutesos-iso): ISO build profile
-- [choutesos-calamares-config](https://github.com/ChoutesOS/choutesos-calamares-config): installer configuration
 - [choutes-pkgs](https://github.com/ChoutesOS/choutes-pkgs): package sources and pacman repository tooling
+- [choutesos-calamares-config](https://github.com/ChoutesOS/choutesos-calamares-config): installer configuration
 
-## Getting help and contributing
+## Help and bug reports
 
-Report problems and ask questions in the [official hub](https://github.com/ChoutesOS/choutesos). To contribute, read the [contributing guide](https://github.com/ChoutesOS/.github/blob/main/CONTRIBUTING.md) and the [code of conduct](https://github.com/ChoutesOS/.github/blob/main/CODE_OF_CONDUCT.md).
+Questions, bug reports, and ideas are handled on the [ChoutesOS Discord server](https://discord.gg/nYdsKv7Fra).
 
 ## Independence
 

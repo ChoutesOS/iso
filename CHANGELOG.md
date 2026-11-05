@@ -21,6 +21,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `scripts/build-aur.sh` builds the pinned AUR packages (including Vesktop, paru, and the Bibata cursor) before the image.
 - The live session shows only the installer, full screen, as soon as the computer starts: no panel, a plain background, and no desktop menu; when it is closed, a menu offers to open it again, restart, or shut down. The internet connection is chosen inside the installer.
 - `plasma-setup`, which creates the first account at the first start of the installed system.
+- `choutesos-welcome`: the Welcome to ChoutesOS window after the first login, and Drivers & Hardware.
+- Prism Launcher (Flatpak) for Minecraft.
+- On the installation medium, the boot splash asks to remove the medium before the computer restarts.
 - `scripts/qemu.sh --offline` for installation tests without network.
 - *Safe graphics* boot entry (`nomodeset`) for graphics cards that do not show the live session.
 - `switcheroo-control` for computers with two graphics processors, `libva-intel-driver` for video decoding on Intel graphics older than Broadwell, and `lib32-vulkan-nouveau` for 32-bit Vulkan games on NVIDIA graphics.
@@ -31,6 +34,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The repository is private; README links point to the ChoutesOS Discord server and choutes.com.
+- The live session starts without the Plasma desktop shell and without the splash screen, so only the installer is visible.
+- Image versions are year and month (`2026.11`) instead of the build date.
+- Mission Center is no longer included.
+- No kernel or udev messages before the boot splash of the installation medium.
 - ProtonPlus replaces ProtonUp-Qt; ElyPrism Launcher is no longer bundled.
 - The installer starts with the Plasma integration, so it uses the ChoutesOS dark colours, fonts, and icons.
 - The full OSTree check of the bundled applications runs for release images only.
