@@ -22,6 +22,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Installer launcher with an internet connection check: Connect to Wi-Fi or Continue Offline.
 - `scripts/qemu.sh --offline` for installation tests without network.
 
+### Fixed
+
+- The bundled Flatpak installation is stored as an archive in the profile and unpacked by a pacman hook inside the image, because the profile copy of mkarchiso drops file modes and ownership and corrupted OSTree objects; the build now checks the repository inside the finished SquashFS image.
+
 ### Changed
 
 - The installer shortcut of the live session uses an optical disc icon.

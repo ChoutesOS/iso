@@ -1,0 +1,15 @@
+# remove from airootfs!
+# Unpacks the bundled Flatpak system installation while the image is built. The archive
+# keeps the file modes and ownership that the OSTree object checksums depend on.
+
+[Trigger]
+Operation = Install
+Type = Package
+Target = flatpak
+
+[Action]
+Description = Unpacking the bundled Flatpak applications...
+When = PostTransaction
+Depends = tar
+Depends = zstd
+Exec = /bin/sh -c "test -f /var/lib/choutesos-flatpak.tar.zst && tar --extract --file /var/lib/choutesos-flatpak.tar.zst --use-compress-program 'zstd -d -T0' --xattrs --acls --numeric-owner --same-permissions --same-owner -C /var/lib && rm -f /var/lib/choutesos-flatpak.tar.zst"

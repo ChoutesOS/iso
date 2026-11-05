@@ -13,11 +13,6 @@
 #                         not be inside a home directory: Flatpak applies the extra data of
 #                         some applications (for example Spotify) in a sandbox that cannot
 #                         enter private home directories.
-#   CHOUTESOS_FLATPAK_ROOT  Root-owned directory that keeps the bundled Flatpak installation
-#                         between builds (default: /var/lib/choutesos-build/flatpak). It must
-#                         not be inside a home directory: Flatpak applies the extra data of
-#                         some applications (for example Spotify) in a sandbox that cannot
-#                         enter private home directories.
 #
 # Requires: archiso, flatpak, ostree, python-yaml, sudo. Run scripts/trust-key.sh once
 # before the first build, and scripts/build-aur.sh before each build.
@@ -156,8 +151,13 @@ echo "==> Preparing the bundled Flatpak applications"
 mkdir -p "${OUT}"
 lock="${WORK}/applications.lock"
 sudo bash "${ROOT}/scripts/prepare-flatpaks.sh" "${MANIFEST}" "${FLATPAK_ROOT}" "${lock}"
+# mkarchiso copies the profile without file modes and ownership, which would change the
+# checksums of the OSTree objects. The installation is therefore stored as an archive that
+# keeps them, and a pacman hook in the profile unpacks it inside the image.
 sudo mkdir -p "${PROFILE}/airootfs/var/lib"
-sudo cp -a "${FLATPAK_ROOT}/var/lib/flatpak" "${PROFILE}/airootfs/var/lib/"
+sudo tar --create --file "${PROFILE}/airootfs/var/lib/choutesos-flatpak.tar.zst" \
+  --use-compress-program 'zstd -T0 -3' --xattrs --acls --numeric-owner \
+  -C "${FLATPAK_ROOT}/var/lib" flatpak
 sudo install -Dm644 "${lock}" "${PROFILE}/airootfs/usr/share/choutesos/applications.lock"
 
 echo "==> Building the ISO (${QUALITY} compression)"
@@ -166,10 +166,16 @@ sudo rm -f /var/cache/pacman/pkg/choutesos-*.pkg.tar.zst*
 sudo env CHOUTESOS_ISO_QUALITY="${QUALITY}" mkarchiso -v -w "${WORK}/work" -o "${OUT}" "${PROFILE}"
 sudo chown -R "$(id -u):$(id -g)" "${OUT}"
 
-echo "==> Verifying the Flatpak installation inside the image"
-image_flatpak="${WORK}/work/x86_64/airootfs/var/lib/flatpak"
-sudo ostree fsck --repo="${image_flatpak}/repo" --quiet
-sudo env FLATPAK_SYSTEM_DIR="${image_flatpak}" flatpak --system list --columns=application,branch,origin
+echo "==> Verifying the Flatpak installation inside the image file system"
+mnt="$(mktemp -d)"
+sudo mount -o loop,ro "${WORK}/work/iso/arch/x86_64/airootfs.sfs" "${mnt}"
+verify_status=0
+sudo test ! -e "${mnt}/var/lib/choutesos-flatpak.tar.zst" || verify_status=1
+sudo ostree fsck --repo="${mnt}/var/lib/flatpak/repo" --quiet || verify_status=1
+sudo env FLATPAK_SYSTEM_DIR="${mnt}/var/lib/flatpak" flatpak --system list --columns=application,branch,origin || verify_status=1
+sudo umount "${mnt}"
+rmdir "${mnt}"
+(( verify_status == 0 )) || die "the Flatpak installation in the image is not valid"
 
 iso="$(ls -t "${OUT}"/choutesos-*.iso | head -1)"
 cp "${lock}" "${iso%.iso}.applications.lock"
