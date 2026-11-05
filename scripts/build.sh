@@ -184,7 +184,8 @@ sudo install -Dm644 "${lock}" "${PROFILE}/airootfs/usr/share/choutesos/applicati
 # The image version is the build date (YYYY.MM.DD). mkarchiso names the image after it and
 # adds IMAGE_VERSION to os-release; the installer shows VERSION_ID, which this hook adds
 # while the image is built (the hook is removed from the image afterwards).
-SOURCE_DATE_EPOCH="$(date +%s)"
+# SOURCE_DATE_EPOCH may be given to build an image of a release again with its version.
+SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(date +%s)}"
 VERSION="$(date --date="@${SOURCE_DATE_EPOCH}" +%Y.%m.%d)"
 sudo install -d "${PROFILE}/airootfs/etc/pacman.d/hooks"
 sudo tee "${PROFILE}/airootfs/etc/pacman.d/hooks/zz-choutesos-image-version.hook" >/dev/null <<HOOK
