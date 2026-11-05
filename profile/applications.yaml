@@ -6,6 +6,7 @@
 #   - the Flatpak applications bundled in the image (scripts/prepare-flatpaks.sh),
 #   - the list the installer verifies on the installed system
 #     (/usr/share/choutesos/applications.json).
+#   - the NVIDIA driver sets on the installation medium (scripts/prepare-drivers.sh).
 # Exact Flatpak commits and runtimes of each build are recorded in applications.lock,
 # which is written next to the image.
 #
@@ -63,6 +64,10 @@ native:
     - {base: vesktop-bin, version: 1.6.8-1, packages: [vesktop-bin]}
     - {base: paru-bin, version: 2.2.0-1, packages: [paru-bin]}
     - {base: bibata-cursor-theme-bin, version: 2.0.7-1, packages: [bibata-cursor-theme-bin]}
+    # NVIDIA 580 legacy driver for Maxwell, Pascal and Volta (driver set nvidia-580xx).
+    # Binary packages; their build needs none of their dependencies.
+    - {base: nvidia-580xx-utils, version: "580.196.07-1", packages: [nvidia-580xx-utils, nvidia-580xx-dkms], nodeps: true}
+    - {base: lib32-nvidia-580xx-utils, version: "580.196.07-1", packages: [lib32-nvidia-580xx-utils], nodeps: true}
 
   groups:
     base:
@@ -70,6 +75,8 @@ native:
       - linux-xanmod-linux-bin-x64v2
       - linux-xanmod-linux-headers-bin-x64v2
       - linux-lts
+      - linux-lts-headers
+      - dkms
       - linux-firmware
       - amd-ucode
       - intel-ucode
@@ -275,3 +282,12 @@ native:
       - choutesos-plasma-theme
       - choutesos-settings
       - choutesos-calamares-config
+
+# NVIDIA drivers on the installation medium. They are not installed in the live system;
+# the installer installs the set that matches the graphics card (install-drivers.sh in
+# choutesos-calamares-config) without internet. During the build, every dependency that
+# the image does not contain is added to the set. AMD and Intel graphics use the drivers
+# of the kernel and Mesa; NVIDIA cards older than Maxwell use the Nouveau driver.
+drivers:
+  - {name: nvidia-open, purpose: "NVIDIA GeForce GTX 16, RTX 20 and newer (Turing and newer)", packages: [nvidia-open-dkms, nvidia-utils, lib32-nvidia-utils, nvidia-settings, nvidia-prime]}
+  - {name: nvidia-580xx, purpose: "NVIDIA GeForce GTX 750 to GTX 10 series and Titan V (Maxwell, Pascal, Volta)", packages: [nvidia-580xx-dkms, nvidia-580xx-utils, lib32-nvidia-580xx-utils, nvidia-prime]}

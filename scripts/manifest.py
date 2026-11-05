@@ -3,7 +3,8 @@
 
 Usage: manifest.py MANIFEST COMMAND
   packages   native package list for archiso (packages.x86_64)
-  aur        AUR builds, one per line: base version package...
+  aur        AUR builds, one per line: base version deps|nodeps package...
+  drivers    driver sets on the installation medium, one per line: name package...
   remotes    Flatpak remotes, one per line: name url
   flatpaks   Flatpak applications, one per line: id branch remote-or-flatpakref
   extensions Flatpak extensions, one per line: id branch remote
@@ -40,6 +41,11 @@ def packages(data):
     for app in data["native"]["applications"]:
         if app["source"] == "aur" and app["package"] not in aur:
             sys.exit(f"AUR application {app['package']} has no entry under native.aur")
+    # Driver sets conflict with each other and are installed by the installer only.
+    for driver in data.get("drivers", []):
+        for name in driver["packages"]:
+            if name in seen:
+                sys.exit(f"driver package {name} ({driver['name']}) must not be in a package group")
     return "\n".join(out) + "\n"
 
 
@@ -53,7 +59,12 @@ def main():
         sys.stdout.write(packages(data))
     elif cmd == "aur":
         for e in data["native"]["aur"]:
-            print(e["base"], e["version"], *e["packages"])
+            # nodeps: binary packages whose build needs none of their dependencies,
+            # for example NVIDIA drivers that depend on each other.
+            print(e["base"], e["version"], "nodeps" if e.get("nodeps") else "deps", *e["packages"])
+    elif cmd == "drivers":
+        for d in data.get("drivers", []):
+            print(d["name"], *d["packages"])
     elif cmd == "remotes":
         for r in fp["remotes"]:
             print(r["name"], r["url"])
