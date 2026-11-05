@@ -62,7 +62,7 @@ The installation medium starts directly into the installer, full screen; the Pla
 
 ## Version
 
-Images are named by year and month, for example `choutesos-2026.11-x86_64.iso`.
+Images are named after their build date, for example `choutesos-2026.11.05-x86_64.iso`. The installer shows the same version (`VERSION_ID` in `os-release` of the live system).
 
 ## Kernels
 
