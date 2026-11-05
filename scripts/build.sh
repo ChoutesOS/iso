@@ -8,6 +8,11 @@
 #   CHOUTESOS_LOCAL_REPO  Directory of the local repository with packages that are not in the
 #                         Arch repositories, named choutesos-local.db (default: ../localrepo/x86_64)
 #   CHOUTESOS_WORK        Work directory (default: ~/choutesos-work/iso-build)
+#   CHOUTESOS_FLATPAK_ROOT  Root-owned directory that keeps the bundled Flatpak installation
+#                         between builds (default: /var/lib/choutesos-build/flatpak). It must
+#                         not be inside a home directory: Flatpak applies the extra data of
+#                         some applications (for example Spotify) in a sandbox that cannot
+#                         enter private home directories.
 #
 # Requires: archiso, flatpak, ostree, python-yaml, sudo. Run scripts/trust-key.sh once
 # before the first build, and scripts/build-aur.sh before each build.
@@ -42,7 +47,7 @@ for tool in flatpak ostree; do
 done
 python3 -c 'import yaml' 2>/dev/null || die "python-yaml is not installed (sudo pacman -S python-yaml)"
 MANIFEST="${ROOT}/profile/applications.yaml"
-FLATPAK_ROOT="${WORK}/flatpak"
+FLATPAK_ROOT="${CHOUTESOS_FLATPAK_ROOT:-/var/lib/choutesos-build/flatpak}"
 [[ -d "${RELENG}" ]] || die "archiso releng profile not found at ${RELENG}"
 [[ -f "${PKG_REPO}/choutesos.db" ]] || die "ChoutesOS repository not found: ${PKG_REPO}"
 [[ -f "${LOCAL_REPO}/choutesos-local.db" ]] || die "local repository not found: ${LOCAL_REPO}"
