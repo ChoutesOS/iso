@@ -41,7 +41,7 @@ ChoutesOS is under active development and no ISO has been released yet. The prof
 
 ## Applications
 
-Graphical applications are Flatpaks from Flathub (and ElyPrism Launcher from its official repository), with Bazaar as the application store. Applications that need native integration are native packages: Steam, Vesktop (`vesktop-bin`), Spectacle, the Helium browser, `paru`, and the KDE system applications. `profile/applications.yaml` lists every application with its source.
+Graphical applications are Flatpaks from Flathub, with Bazaar as the application store. Applications that need native integration are native packages: Steam, Vesktop (`vesktop-bin`), Spectacle, the Helium browser, `paru`, and the KDE system applications. `profile/applications.yaml` lists every application with its source.
 
 The Flatpak applications, their runtimes, and their extensions are downloaded when the image is built and stored in the image as a complete Flatpak system installation (`/var/lib/flatpak`, an OSTree repository with deployed applications). The installer copies it to the new system together with everything else, so installation needs no internet connection and no application is downloaded after the first start. Flathub stays configured, so the applications are updated normally afterwards. The exact refs and commits of every build are written to `applications.lock` next to the ISO.
 
@@ -68,17 +68,19 @@ The forms with `--disk` create a 40 GiB virtual disk for testing the installer; 
 
 ## Kernels
 
+The system requirements are listed in the [official hub](https://github.com/ChoutesOS/choutesos#system-requirements).
+
 The image boots the [XanMod](https://xanmod.org) kernel by default, using the prebuilt `x86-64-v2` binaries published by the XanMod project (`linux-xanmod-linux-bin-x64v2`). The Arch Linux LTS kernel (`linux-lts`) is included as a second boot entry for computers that do not start with XanMod. The installer copies both kernels to the installed system.
 
 ## Boot menu
 
-The boot menu of the image is hidden by default. Hold any key (UEFI) or press `Shift` (BIOS) right after the firmware logo to show it. The firmware boot menu of the computer is not affected.
+The boot menu of the image is hidden by default. Hold any key (UEFI) or press `Shift` (BIOS) right after the firmware logo to show it. Besides the default entry it offers the LTS kernel and *safe graphics* (`nomodeset`), for graphics cards that do not show the live session. The firmware boot menu of the computer is not affected.
 
 ## Known limits
 
 - Secure Boot is not supported. Disable it in your firmware settings to boot the ISO.
 - The Plasma session is Wayland. A virtual machine needs a graphics device with KMS support, such as `virtio-vga`.
-- The default kernel needs a processor with x86-64-v2 support (Intel processors since 2008 and AMD processors since 2011, approximately). Use the LTS kernel entry on older processors.
+- The default kernel needs a processor with x86-64-v2 support (Intel processors since 2008 and AMD processors since 2011, approximately). Use the LTS kernel entry on older processors; the installer then makes the LTS kernel the default.
 - Proprietary NVIDIA drivers are not included. The open-source Nouveau driver is used instead.
 
 ## Related repositories

@@ -21,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `scripts/build-aur.sh` builds the pinned AUR packages (including Vesktop, paru, and the Bibata cursor) before the image.
 - Installer launcher with an internet connection check: Connect to Wi-Fi or Continue Offline.
 - `scripts/qemu.sh --offline` for installation tests without network.
+- *Safe graphics* boot entry (`nomodeset`) for graphics cards that do not show the live session.
 
 ### Fixed
 

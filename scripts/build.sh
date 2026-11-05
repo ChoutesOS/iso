@@ -109,6 +109,25 @@ INITRD /%INSTALL_DIR%/boot/%ARCH%/initramfs-${KERNEL_LTS}.img
 APPEND archisobasedir=%INSTALL_DIR% archisosearchuuid=%ARCHISO_UUID% %KERNEL_PARAMS%
 MENU
 
+# Safe graphics: no kernel mode setting, for graphics cards that do not show the live
+# session with their normal driver. The desktop then uses a basic display driver.
+sed -e 's/^title .*/title    ChoutesOS install medium, safe graphics (%ARCH%, UEFI)/' \
+    -e 's/^sort-key .*/sort-key 01b/' -e '/^options / s/$/ nomodeset/' \
+    "${entry}" > "${PROFILE}/efiboot/loader/entries/01b-choutesos-safe-graphics.conf"
+grep -q 'nomodeset' "${PROFILE}/efiboot/loader/entries/01b-choutesos-safe-graphics.conf" \
+  || die "could not create the safe graphics boot entry"
+cat >> "${sys}" <<MENU
+
+LABEL choutesossafe
+TEXT HELP
+Boot ChoutesOS with basic graphics, for graphics cards that do not show the live session.
+ENDTEXT
+MENU LABEL ChoutesOS install medium, safe graphics (%ARCH%, BIOS)
+LINUX /%INSTALL_DIR%/boot/%ARCH%/vmlinuz-${KERNEL}
+INITRD /%INSTALL_DIR%/boot/%ARCH%/initramfs-${KERNEL}.img
+APPEND archisobasedir=%INSTALL_DIR% archisosearchuuid=%ARCHISO_UUID% %KERNEL_PARAMS% nomodeset
+MENU
+
 # Boot menu branding and boot splash.
 grep -rl "Arch Linux" "${PROFILE}/efiboot" "${PROFILE}/syslinux" "${PROFILE}/grub" 2>/dev/null \
   | xargs -r sed -i 's/Arch Linux/ChoutesOS/g'
