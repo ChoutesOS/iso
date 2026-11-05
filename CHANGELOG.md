@@ -6,13 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Changed
-
-- `scripts/build.sh` keeps a given `SOURCE_DATE_EPOCH`, so an image of a release can be built again with the version of that release.
-
-## [2026.11.05] - 2026-11-05
+## [2026.11.06] - 2026-11-06
 
 First release of ChoutesOS.
+
+### Changed
+
+- Sleepy Launcher is no longer part of the image.
+- `scripts/build.sh` keeps a given `SOURCE_DATE_EPOCH`, so an image of a release can be built again with the version of that release.
 
 ### Added
 

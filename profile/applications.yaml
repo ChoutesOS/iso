@@ -26,7 +26,6 @@ flatpak:
     - {name: ProtonPlus, id: com.vysp3r.ProtonPlus, remote: flathub, branch: stable, mandatory: true, purpose: Proton and Wine version manager}
     - {name: Flatseal, id: com.github.tchx84.Flatseal, remote: flathub, branch: stable, mandatory: true, purpose: Flatpak permissions}
     - {name: Prism Launcher, id: org.prismlauncher.PrismLauncher, remote: flathub, branch: stable, mandatory: true, purpose: Minecraft launcher}
-    - {name: Sleepy Launcher, id: moe.launcher.sleepy-launcher, remote: flathub, branch: stable, mandatory: true, purpose: Game launcher}
     - {name: Sober, id: org.vinegarhq.Sober, remote: flathub, branch: stable, mandatory: true, purpose: Roblox client}
     - {name: Spotify, id: com.spotify.Client, remote: flathub, branch: stable, mandatory: true, purpose: Music streaming}
     - {name: ZapZap, id: com.rtosta.zapzap, remote: flathub, branch: stable, mandatory: true, purpose: WhatsApp client}

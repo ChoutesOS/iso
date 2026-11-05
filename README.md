@@ -14,7 +14,7 @@ Build profile for the ChoutesOS live and installation ISO, based on [archiso](ht
 
 ## Status
 
-This repository is private. It produced ChoutesOS 2026.11.05, the first release. Installed systems are updated through choutes-pkgs; a new image is built only when the installation medium itself must change.
+This repository is private. It produces the ChoutesOS images; the first release is ChoutesOS 2026.11.06. Installed systems are updated through the ChoutesOS package repository (built from choutes-pkgs, published in ChoutesOS/packages); a new image is built only when the installation medium itself must change.
 
 ## Repository layout
 
@@ -62,7 +62,7 @@ The installation medium starts directly into the installer, full screen; the Pla
 
 ## Version
 
-Images are named after their build date, for example `choutesos-2026.11.05-x86_64.iso`. The installer shows the same version (`VERSION_ID` in `os-release` of the live system).
+Images are named after their build date, for example `choutesos-2026.11.06-x86_64.iso`. The installer shows the same version (`VERSION_ID` in `os-release` of the live system).
 
 ## Kernels
 
@@ -102,5 +102,5 @@ The ChoutesOS name, logo and wallpapers are not covered by that license.
 
 ---
 
-<sub>ChoutesOS is copyrighted since 2026 by the ChoutesOS project. The ChoutesOS name, logo, and artwork are trademarks of the ChoutesOS project. All rights reserved.<br>
+<sub>© 2026 ChoutesOS. All rights reserved. ChoutesOS and the ChoutesOS logo are trademarks of ChoutesOS.<br>
 Linux® is the registered trademark of Linus Torvalds in the U.S. and other countries. Arch Linux, KDE, and Plasma are trademarks of their respective owners.</sub>
