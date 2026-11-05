@@ -177,6 +177,8 @@ native:
       - sddm-kcm
       - power-profiles-daemon
       - switcheroo-control
+      # Creates the first account at the first start of the installed system (built by choutes-pkgs).
+      - plasma-setup
       - libnotify
     kde-applications:
       - dolphin

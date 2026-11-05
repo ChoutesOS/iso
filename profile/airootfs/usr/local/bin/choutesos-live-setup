@@ -1,5 +1,6 @@
 #!/usr/bin/bash
-# Creates the temporary live session user, automatic login, and the installer shortcut.
+# Creates the temporary live session user and its automatic login into a session that
+# shows only the installer.
 # This runs only on the live medium and writes only to the live overlay, so none of it
 # is copied to an installed system.
 set -eu
@@ -40,17 +41,44 @@ Session=plasma.desktop
 Relogin=false
 EOF
 
-desktop="/home/${user}/Desktop"
-install -d -o "${user}" -g "${user}" "${desktop}"
-cat > "${desktop}/install-choutesos.desktop" <<'EOF'
+# The session shows only the installer: an invisible empty panel, no desktop icons, no
+# screen locking or wallet prompts, only zoom shortcuts, and the installer started at login.
+home="/home/${user}"
+config="${home}/.config"
+install -d "${config}/autostart"
+cat > "${config}/plasma-org.kde.plasma.desktop-appletsrc" <<'EOF'
+[Containments][1]
+formfactor=2
+location=3
+plugin=org.kde.panel
+
+[Containments][1][General]
+thickness=0
+EOF
+cat > "${config}/kscreenlockerrc" <<'EOF'
+[Daemon]
+Autolock=false
+LockOnResume=false
+Timeout=0
+EOF
+cat > "${config}/kwalletrc" <<'EOF'
+[Wallet]
+Enabled=false
+EOF
+cat > "${config}/kglobalaccelrc" <<'EOF'
+[General]
+useAllowList=true
+
+[AllowedShortcuts]
+kwin=MoveZoomDown,MoveZoomLeft,MoveZoomRight,MoveZoomUp,view_actual_size,view_zoom_in,view_zoom_out
+EOF
+cat > "${config}/autostart/choutesos-installer.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
 Name=Install ChoutesOS
-Comment=Install ChoutesOS on this computer
 Icon=media-optical
-Exec=/usr/local/bin/choutesos-install
-Terminal=false
-Categories=System;
+Exec=/usr/local/bin/choutesos-installer-session
+NoDisplay=true
+X-KDE-autostart-phase=2
 EOF
-chown "${user}:${user}" "${desktop}/install-choutesos.desktop"
-chmod 755 "${desktop}/install-choutesos.desktop"
+chown -R "${user}:${user}" "${home}"

@@ -20,6 +20,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Bundled Flatpak applications: a complete Flatpak system installation with all runtimes and extensions is prepared during the build and stored in the image, so installation works without internet. `applications.lock` records the exact commits.
 - `scripts/build-aur.sh` builds the pinned AUR packages (including Vesktop, paru, and the Bibata cursor) before the image.
 - Installer launcher with an internet connection check: Connect to Wi-Fi or Continue Offline.
+- The live session shows only the installer, full screen, as soon as the computer starts; when it is closed, a menu offers to open it again, restart, or shut down.
+- `plasma-setup`, which creates the first account at the first start of the installed system.
 - `scripts/qemu.sh --offline` for installation tests without network.
 - *Safe graphics* boot entry (`nomodeset`) for graphics cards that do not show the live session.
 - `switcheroo-control` for computers with two graphics processors, `libva-intel-driver` for video decoding on Intel graphics older than Broadwell, and `lib32-vulkan-nouveau` for 32-bit Vulkan games on NVIDIA graphics.
@@ -34,7 +36,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The installer starts with the Plasma integration, so it uses the ChoutesOS dark colours, fonts, and icons.
 - The full OSTree check of the bundled applications runs for release images only.
 
-- The installer shortcut of the live session uses an optical disc icon.
 - Inter and JetBrains Mono fonts replace Hack in the package list.
 - Bazaar, Gwenview, Okular, and KCalc are Flatpak applications instead of native packages.
 - `unarchiver` provides the `unar` command from the requested archive tools.

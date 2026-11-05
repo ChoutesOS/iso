@@ -1,0 +1,17 @@
+#!/usr/bin/bash
+# Live session of the ChoutesOS installation medium: the installer opens full screen when
+# the session starts. When it is closed without restarting, a short menu offers to open
+# it again, restart, or shut down, so the computer never stays on an empty screen.
+set -u
+
+while true; do
+  /usr/local/bin/choutesos-install
+  choice="$(kdialog --title "ChoutesOS" --icon choutesos --menu "The installer is closed. What would you like to do?" \
+    install "Open the installer again" \
+    reboot "Restart the computer" \
+    poweroff "Shut down the computer")" || choice=install
+  case "${choice}" in
+    reboot) systemctl reboot; exit 0 ;;
+    poweroff) systemctl poweroff; exit 0 ;;
+  esac
+done

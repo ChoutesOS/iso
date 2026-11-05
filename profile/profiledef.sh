@@ -23,4 +23,5 @@ file_permissions=(
   ["/root/.gnupg"]="0:0:700"
   ["/usr/local/bin/choutesos-live-setup"]="0:0:755"
   ["/usr/local/bin/choutesos-install"]="0:0:755"
+  ["/usr/local/bin/choutesos-installer-session"]="0:0:755"
 )

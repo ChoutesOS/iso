@@ -66,6 +66,10 @@ scripts/qemu.sh --uefi --offline --disk ~/vm/choutesos.qcow2 path/to/choutesos.i
 
 The forms with `--disk` create a 40 GiB virtual disk for testing the installer; `--offline` removes the network card to test an installation without internet. UEFI mode needs `edk2-ovmf`.
 
+## Live session and first start
+
+The installation medium starts directly into the installer, full screen; the desktop is not shown. When the installer is closed without restarting, a menu offers to open it again, restart, or shut down. No account is created during installation: at the first start of the installed system, Plasma Setup asks for the language, keyboard, time zone, network, and computer name, and creates the first account.
+
 ## Kernels
 
 The system requirements are listed in the [official hub](https://github.com/ChoutesOS/choutesos#system-requirements).
