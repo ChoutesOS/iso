@@ -36,6 +36,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The global themes Breeze Dark and Breeze Twilight are not installed (pacman `NoExtract`); ChoutesOS Dark and ChoutesOS Light take their place. Breeze stays, because Plasma builds the lock screen and other screens of every global theme on it.
 - The image version is the build date (`YYYY.MM.DD`), in the file name of the image and in the installer; an earlier test image of the same day is replaced.
 - The installer uses the Bibata cursor.
 - The repository is private; README links point to the ChoutesOS Discord server and choutes.com.
