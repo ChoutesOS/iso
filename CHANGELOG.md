@@ -19,8 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `profile/applications.yaml`: one manifest for the native packages, the AUR packages, and the Flatpak applications; the package list of the image is generated from it.
 - Bundled Flatpak applications: a complete Flatpak system installation with all runtimes and extensions is prepared during the build and stored in the image, so installation works without internet. `applications.lock` records the exact commits.
 - `scripts/build-aur.sh` builds the pinned AUR packages (including Vesktop, paru, and the Bibata cursor) before the image.
-- Installer launcher with an internet connection check: Connect to Wi-Fi or Continue Offline.
-- The live session shows only the installer, full screen, as soon as the computer starts; when it is closed, a menu offers to open it again, restart, or shut down.
+- The live session shows only the installer, full screen, as soon as the computer starts: no panel, a plain background, and no desktop menu; when it is closed, a menu offers to open it again, restart, or shut down. The internet connection is chosen inside the installer.
 - `plasma-setup`, which creates the first account at the first start of the installed system.
 - `scripts/qemu.sh --offline` for installation tests without network.
 - *Safe graphics* boot entry (`nomodeset`) for graphics cards that do not show the live session.

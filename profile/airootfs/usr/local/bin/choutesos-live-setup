@@ -41,19 +41,30 @@ Session=plasma.desktop
 Relogin=false
 EOF
 
-# The session shows only the installer: an invisible empty panel, no desktop icons, no
-# screen locking or wallet prompts, only zoom shortcuts, and the installer started at login.
+# The session shows only the installer: no panel (the desktop containment below keeps
+# Plasma from creating its default layout), a plain dark background, no desktop context
+# menu or widget editing, no screen locking or wallet prompts, only zoom shortcuts, and
+# the installer started at login.
 home="/home/${user}"
 config="${home}/.config"
 install -d "${config}/autostart"
 cat > "${config}/plasma-org.kde.plasma.desktop-appletsrc" <<'EOF'
 [Containments][1]
-formfactor=2
-location=3
-plugin=org.kde.panel
+formfactor=0
+immutability=2
+lastScreen=0
+location=0
+plugin=org.kde.plasma.folder
+wallpaperplugin=org.kde.color
 
-[Containments][1][General]
-thickness=0
+[Containments][1][Wallpaper][org.kde.color][General]
+Color=11,9,18
+EOF
+cat > "${config}/kdeglobals" <<'EOF'
+[KDE Action Restrictions]
+plasma/containment_context_menu=false
+plasma/plasmashell/unlockedDesktop=false
+run_command=false
 EOF
 cat > "${config}/kscreenlockerrc" <<'EOF'
 [Daemon]

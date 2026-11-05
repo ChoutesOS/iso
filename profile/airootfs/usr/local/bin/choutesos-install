@@ -1,35 +1,8 @@
 #!/usr/bin/bash
-# Starts the ChoutesOS installer from the live session.
-# An internet connection is recommended but not required: every application and package
-# of ChoutesOS is already on this installation medium.
+# Starts the ChoutesOS installer from the live session and waits until it is closed.
+# The internet connection is chosen inside the installer (Network page); every application
+# and package of ChoutesOS is on this installation medium, so it is optional.
 set -u
-
-online() {
-  [ "$(nmcli -t networking connectivity check 2>/dev/null)" = "full" ]
-}
-
-title="Install ChoutesOS"
-mode="online"
-while ! online; do
-  kdialog --title "${title}" --icon choutesos \
-    --yes-label "Connect to Wi-Fi" --no-label "Continue Offline" --cancel-label "Cancel" \
-    --yesnocancel "<h3>Internet Connection Recommended</h3>
-<p>Connecting to the internet is recommended to download the latest packages, drivers, and application updates.</p>
-<p>You can still install ChoutesOS without an internet connection using the applications and packages bundled in this installation image.</p>"
-  case $? in
-    0) kcmshell6 kcm_networkmanagement >/dev/null 2>&1 || systemsettings kcm_networkmanagement >/dev/null 2>&1 ;;
-    1) mode="offline"; break ;;
-    *) exit 0 ;;
-  esac
-done
-
-if [ "${mode}" = "offline" ]; then
-  kdialog --title "${title}" --icon choutesos --passivepopup \
-    "Offline installation: ChoutesOS installs the application and package versions included in this image. Updates can be installed later with System Update and Bazaar." 8 &
-else
-  kdialog --title "${title}" --icon choutesos --passivepopup \
-    "Online installation: ChoutesOS installs from this image. After the first start, System Update and Bazaar install the latest versions." 6 &
-fi
 
 # The installer runs as root. Start it with the Plasma integration so that it uses the
 # ChoutesOS colours, fonts, and icons of /etc/xdg instead of the plain Qt look.
