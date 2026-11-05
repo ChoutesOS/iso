@@ -13,6 +13,11 @@
 #                         not be inside a home directory: Flatpak applies the extra data of
 #                         some applications (for example Spotify) in a sandbox that cannot
 #                         enter private home directories.
+#   CHOUTESOS_FLATPAK_ROOT  Root-owned directory that keeps the bundled Flatpak installation
+#                         between builds (default: /var/lib/choutesos-build/flatpak). It must
+#                         not be inside a home directory: Flatpak applies the extra data of
+#                         some applications (for example Spotify) in a sandbox that cannot
+#                         enter private home directories.
 #
 # Requires: archiso, flatpak, ostree, python-yaml, sudo. Run scripts/trust-key.sh once
 # before the first build, and scripts/build-aur.sh before each build.
