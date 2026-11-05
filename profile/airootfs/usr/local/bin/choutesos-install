@@ -31,4 +31,8 @@ else
     "Online installation: ChoutesOS installs from this image. After the first start, System Update and Bazaar install the latest versions." 6 &
 fi
 
-exec pkexec /usr/bin/calamares
+# The installer runs as root. Start it with the Plasma integration so that it uses the
+# ChoutesOS colours, fonts, and icons of /etc/xdg instead of the plain Qt look.
+exec pkexec env DISPLAY="${DISPLAY:-}" XAUTHORITY="${XAUTHORITY:-}" QT_QPA_PLATFORM=xcb \
+  QT_QPA_PLATFORMTHEME=kde XDG_CURRENT_DESKTOP=KDE KDE_FULL_SESSION=true KDE_SESSION_VERSION=6 \
+  /usr/bin/calamares

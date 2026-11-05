@@ -28,6 +28,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- ProtonPlus replaces ProtonUp-Qt; ElyPrism Launcher is no longer bundled.
+- The installer starts with the Plasma integration, so it uses the ChoutesOS dark colours, fonts, and icons.
+- The full OSTree check of the bundled applications runs for release images only.
+
 - The installer shortcut of the live session uses an optical disc icon.
 - Inter and JetBrains Mono fonts replace Hack in the package list.
 - Bazaar, Gwenview, Okular, and KCalc are Flatpak applications instead of native packages.

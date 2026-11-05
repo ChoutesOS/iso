@@ -173,7 +173,12 @@ mnt="$(mktemp -d)"
 sudo mount -o loop,ro "${WORK}/work/iso/arch/x86_64/airootfs.sfs" "${mnt}"
 verify_status=0
 sudo test ! -e "${mnt}/var/lib/choutesos-flatpak.tar.zst" || verify_status=1
-sudo ostree fsck --repo="${mnt}/var/lib/flatpak/repo" --quiet || verify_status=1
+if [[ "${QUALITY}" == release ]]; then
+  # Full check of every object; slow on an xz image, so only for release images.
+  sudo ostree fsck --repo="${mnt}/var/lib/flatpak/repo" --quiet || verify_status=1
+else
+  sudo ostree refs --repo="${mnt}/var/lib/flatpak/repo" >/dev/null || verify_status=1
+fi
 sudo env FLATPAK_SYSTEM_DIR="${mnt}/var/lib/flatpak" flatpak --system list --columns=application,branch,origin || verify_status=1
 sudo umount "${mnt}"
 rmdir "${mnt}"

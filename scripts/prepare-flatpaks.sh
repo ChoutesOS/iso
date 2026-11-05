@@ -69,6 +69,16 @@ for app in "${installed[@]}"; do
   fp uninstall -y --noninteractive "${app}"
 done
 fp uninstall -y --noninteractive --unused || true
+# Remotes that the manifest no longer uses (for example the remote of a removed flatpakref).
+mapfile -t wanted_remotes < <(manifest remotes | awk '{print $1}')
+mapfile -t remotes < <(fp remotes --columns=name)
+for remote in "${remotes[@]}"; do
+  [[ -z "${remote}" ]] && continue
+  printf '%s\n' "${wanted_remotes[@]}" | grep -qx "${remote}" && continue
+  if [[ -z "$(fp list --all --columns=origin | grep -x "${remote}" || true)" ]]; then
+    fp remote-delete "${remote}"
+  fi
+done
 
 echo "==> Verifying"
 for id in "${wanted[@]}"; do

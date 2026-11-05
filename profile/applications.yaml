@@ -23,10 +23,9 @@ flatpak:
   applications:
     - {name: Bazaar, id: io.github.kolunmi.Bazaar, remote: flathub, branch: stable, mandatory: true, purpose: Application store}
     - {name: Faugus Launcher, id: io.github.Faugus.faugus-launcher, remote: flathub, branch: stable, mandatory: true, purpose: Game launcher}
-    - {name: ProtonUp-Qt, id: net.davidotek.pupgui2, remote: flathub, branch: stable, mandatory: true, purpose: Proton and Wine version manager}
+    - {name: ProtonPlus, id: com.vysp3r.ProtonPlus, remote: flathub, branch: stable, mandatory: true, purpose: Proton and Wine version manager}
     - {name: Flatseal, id: com.github.tchx84.Flatseal, remote: flathub, branch: stable, mandatory: true, purpose: Flatpak permissions}
     - {name: Mission Center, id: io.missioncenter.MissionCenter, remote: flathub, branch: stable, mandatory: true, purpose: System monitor}
-    - {name: ElyPrism Launcher, id: io.github.elyprismlauncher.ElyPrismLauncher, flatpakref: "https://elyprismlauncher.github.io/flatpak/elyprismlauncher.flatpakref", branch: stable, mandatory: true, purpose: Minecraft launcher}
     - {name: Sleepy Launcher, id: moe.launcher.sleepy-launcher, remote: flathub, branch: stable, mandatory: true, purpose: Game launcher}
     - {name: Sober, id: org.vinegarhq.Sober, remote: flathub, branch: stable, mandatory: true, purpose: Roblox client}
     - {name: Spotify, id: com.spotify.Client, remote: flathub, branch: stable, mandatory: true, purpose: Music streaming}
