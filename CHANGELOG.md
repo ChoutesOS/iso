@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Installer launcher with an internet connection check: Connect to Wi-Fi or Continue Offline.
 - `scripts/qemu.sh --offline` for installation tests without network.
 - *Safe graphics* boot entry (`nomodeset`) for graphics cards that do not show the live session.
+- `switcheroo-control` for computers with two graphics processors, `libva-intel-driver` for video decoding on Intel graphics older than Broadwell, and `lib32-vulkan-nouveau` for 32-bit Vulkan games on NVIDIA graphics.
 
 ### Fixed
 
