@@ -1,0 +1,278 @@
+# ChoutesOS application and package manifest.
+#
+# This file is the single source for:
+#   - the package list of the image (generated packages.x86_64),
+#   - the AUR packages built before the image (scripts/build-aur.sh),
+#   - the Flatpak applications bundled in the image (scripts/prepare-flatpaks.sh),
+#   - the list the installer verifies on the installed system
+#     (/usr/share/choutesos/applications.json).
+# Exact Flatpak commits and runtimes of each build are recorded in applications.lock,
+# which is written next to the image.
+#
+# Graphical applications are Flatpaks unless they need native integration; those are
+# listed under native.applications with the reason.
+
+version: 1
+
+flatpak:
+  installation: system
+  languages: [en, ms]
+  remotes:
+    - name: flathub
+      url: https://dl.flathub.org/repo/flathub.flatpakrepo
+  applications:
+    - {name: Bazaar, id: io.github.kolunmi.Bazaar, remote: flathub, branch: stable, mandatory: true, purpose: Application store}
+    - {name: Faugus Launcher, id: io.github.Faugus.faugus-launcher, remote: flathub, branch: stable, mandatory: true, purpose: Game launcher}
+    - {name: ProtonUp-Qt, id: net.davidotek.pupgui2, remote: flathub, branch: stable, mandatory: true, purpose: Proton and Wine version manager}
+    - {name: Flatseal, id: com.github.tchx84.Flatseal, remote: flathub, branch: stable, mandatory: true, purpose: Flatpak permissions}
+    - {name: Mission Center, id: io.missioncenter.MissionCenter, remote: flathub, branch: stable, mandatory: true, purpose: System monitor}
+    - {name: ElyPrism Launcher, id: io.github.elyprismlauncher.ElyPrismLauncher, flatpakref: "https://elyprismlauncher.github.io/flatpak/elyprismlauncher.flatpakref", branch: stable, mandatory: true, purpose: Minecraft launcher}
+    - {name: Sleepy Launcher, id: moe.launcher.sleepy-launcher, remote: flathub, branch: stable, mandatory: true, purpose: Game launcher}
+    - {name: Sober, id: org.vinegarhq.Sober, remote: flathub, branch: stable, mandatory: true, purpose: Roblox client}
+    - {name: Spotify, id: com.spotify.Client, remote: flathub, branch: stable, mandatory: true, purpose: Music streaming}
+    - {name: ZapZap, id: com.rtosta.zapzap, remote: flathub, branch: stable, mandatory: true, purpose: WhatsApp client}
+    - {name: Gwenview, id: org.kde.gwenview, remote: flathub, branch: stable, mandatory: true, purpose: Image viewer}
+    - {name: Okular, id: org.kde.okular, remote: flathub, branch: stable, mandatory: true, purpose: Document viewer}
+    - {name: KCalc, id: org.kde.kcalc, remote: flathub, branch: stable, mandatory: true, purpose: Calculator}
+  extensions:
+    # One branch for every freedesktop runtime version that the bundled applications use.
+    - {name: MangoHud Vulkan layer, id: org.freedesktop.Platform.VulkanLayer.MangoHud, remote: flathub, branch: match-runtime, mandatory: true, purpose: Performance overlay for Flatpak games}
+
+native:
+  applications:
+    - {name: Steam, package: steam, source: arch, mandatory: true, reason: Native gaming integration (maintainer decision)}
+    - {name: Vesktop, package: vesktop-bin, source: aur, mandatory: true, reason: Maintainer decision}
+    - {name: Spectacle, package: spectacle, source: arch, mandatory: true, reason: Native PipeWire screen capture and recording (maintainer decision)}
+    - {name: Helium, package: helium-browser-bin, source: aur, mandatory: true, reason: Default browser}
+    - {name: paru, package: paru-bin, source: aur, mandatory: true, reason: AUR helper for the normal user}
+    - {name: Dolphin, package: dolphin, source: arch, mandatory: true, reason: File manager with system integration}
+    - {name: Konsole, package: konsole, source: arch, mandatory: true, reason: Terminal}
+    - {name: Kate, package: kate, source: arch, mandatory: true, reason: Editor with administrator file editing}
+    - {name: Ark, package: ark, source: arch, mandatory: true, reason: Archive integration in Dolphin}
+    - {name: KDE Partition Manager, package: partitionmanager, source: arch, mandatory: true, reason: Disk management}
+    - {name: GNOME Disks, package: gnome-disk-utility, source: arch, mandatory: true, reason: Disk management (maintainer list)}
+    - {name: Btrfs Assistant, package: btrfs-assistant, source: arch, mandatory: true, reason: Snapshots}
+
+  # AUR packages, built as a normal user before the image and served from the local
+  # repository choutesos-local. Versions are pinned; scripts/build-aur.sh checks out the
+  # AUR commit with exactly this version.
+  aur:
+    - {base: calamares, version: 3.4.2-2, packages: [calamares]}
+    - {base: ckbcomp, version: 1.249-1, packages: [ckbcomp]}
+    - {base: helium-browser-bin, version: 0.20.3.1-1, packages: [helium-browser-bin]}
+    - {base: linux-xanmod-linux-bin-x64v2, version: 7.2.15-1, packages: [linux-xanmod-linux-bin-x64v2, linux-xanmod-linux-headers-bin-x64v2]}
+    - {base: vesktop-bin, version: 1.6.8-1, packages: [vesktop-bin]}
+    - {base: paru-bin, version: 2.2.0-1, packages: [paru-bin]}
+    - {base: bibata-cursor-theme-bin, version: 2.0.7-1, packages: [bibata-cursor-theme-bin]}
+
+  groups:
+    base:
+      - base
+      - linux-xanmod-linux-bin-x64v2
+      - linux-xanmod-linux-headers-bin-x64v2
+      - linux-lts
+      - linux-firmware
+      - amd-ucode
+      - intel-ucode
+      - sof-firmware
+      - mkinitcpio
+      - mkinitcpio-archiso
+      - base-devel
+      - sudo
+      - nano
+      - vim
+      - git
+      - wget
+      - curl
+      - rsync
+      - pv
+      - htop
+      - fastfetch
+      - bash-completion
+      - man-db
+      - man-pages
+      - less
+      - xdg-user-dirs
+      - pciutils
+      - usbutils
+      - smartmontools
+      - nvme-cli
+      - hdparm
+      - ethtool
+      - dmidecode
+      - wireless-regdb
+      - plymouth
+      - cmake
+      - make
+      - python-cairo
+    storage-and-archives:
+      - ntfs-3g
+      - gvfs
+      - gvfs-mtp
+      - android-tools
+      - android-udev
+      - libmtp
+      - mtpfs
+      - udisks2
+      - fuse3
+      - 7zip
+      - unzip
+      - zip
+      - unrar
+      - tar
+      - gzip
+      - bzip2
+      - xz
+      - zstd
+      - lz4
+      - lzip
+      - lzop
+      - cpio
+      - cabextract
+      - unarchiver
+      - unp
+      - libarchive
+      - gnome-disk-utility
+    installation:
+      - arch-install-scripts
+      - parted
+      - gptfdisk
+      - cryptsetup
+      - lvm2
+      - e2fsprogs
+      - dosfstools
+      - exfatprogs
+      - btrfs-progs
+      - xfsprogs
+      - squashfs-tools
+      - grub
+      - efibootmgr
+      - os-prober
+      - mtools
+      - syslinux
+      - calamares
+      - ckbcomp
+      - kdialog
+    plasma:
+      - plasma-desktop
+      - plasma-workspace
+      - kwin
+      - plasma-nm
+      - plasma-pa
+      - bluedevil
+      - powerdevil
+      - kscreen
+      - kde-gtk-config
+      - breeze
+      - breeze-gtk
+      - plasma-systemmonitor
+      - plasma-firewall
+      - xdg-desktop-portal
+      - xdg-desktop-portal-kde
+      - xdg-desktop-portal-gtk
+      - xorg-xwayland
+      - kinfocenter
+      - systemsettings
+      - kdeplasma-addons
+      - sddm
+      - sddm-kcm
+      - power-profiles-daemon
+      - libnotify
+    kde-applications:
+      - dolphin
+      - konsole
+      - kate
+      - ark
+      - spectacle
+      - kpipewire
+      - partitionmanager
+      - kio-admin
+      - ffmpegthumbs
+      - kdegraphics-thumbnailers
+      - print-manager
+    network-printing-firewall:
+      - networkmanager
+      - avahi
+      - bluez
+      - bluez-utils
+      - cups
+      - cups-pdf
+      - cups-filters
+      - ghostscript
+      - gutenprint
+      - firewalld
+    audio:
+      - pipewire
+      - pipewire-alsa
+      - pipewire-pulse
+      - pipewire-jack
+      - wireplumber
+      - alsa-utils
+    graphics:
+      - mesa
+      - lib32-mesa
+      - vulkan-icd-loader
+      - lib32-vulkan-icd-loader
+      - vulkan-radeon
+      - lib32-vulkan-radeon
+      - vulkan-intel
+      - lib32-vulkan-intel
+      - vulkan-nouveau
+      - intel-media-driver
+      - libva-utils
+      - vulkan-tools
+      - mesa-utils
+    gaming:
+      - steam
+      - gamemode
+      - lib32-gamemode
+      - mangohud
+      - lib32-mangohud
+      - gamescope
+      - wine
+      - wine-mono
+      - wine-gecko
+      - winetricks
+      - umu-launcher
+      - lib32-pipewire
+      - lib32-alsa-plugins
+      - lib32-libpulse
+    codecs-and-fonts:
+      - gst-plugins-good
+      - gst-plugins-bad
+      - gst-plugins-ugly
+      - gst-libav
+      - ffmpeg
+      - noto-fonts
+      - noto-fonts-cjk
+      - noto-fonts-emoji
+      - ttf-dejavu
+      - ttf-liberation
+      - inter-font
+      - ttf-jetbrains-mono
+      - papirus-icon-theme
+      - bibata-cursor-theme-bin
+    applications:
+      - flatpak
+      - helium-browser-bin
+      - vesktop-bin
+      - paru-bin
+    snapshots-and-tuning:
+      - snapper
+      - snap-pac
+      - grub-btrfs
+      - btrfs-assistant
+      - zram-generator
+    virtual-machines:
+      - qemu-guest-agent
+      - spice-vdagent
+      - open-vm-tools
+      - virtualbox-guest-utils
+    choutesos:
+      - choutesos-release
+      - choutesos-keyring
+      - choutesos-branding
+      - choutesos-wallpapers
+      - choutesos-plasma-theme
+      - choutesos-settings
+      - choutesos-calamares-config

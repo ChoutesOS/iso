@@ -30,20 +30,30 @@ ChoutesOS is under active development and no ISO has been released yet. The prof
 
 | Path | Contents |
 | --- | --- |
-| `profile/` | The ChoutesOS overlay for the archiso `releng` profile: package list, boot configuration, and files for the live system |
+| `profile/applications.yaml` | The application and package manifest: native packages, AUR packages, and the bundled Flatpak applications |
+| `profile/` | The ChoutesOS overlay for the archiso `releng` profile: boot configuration and files for the live system |
 | `scripts/build.sh` | Builds the ISO |
+| `scripts/build-aur.sh` | Builds the AUR packages of the manifest at their pinned versions into the local repository |
+| `scripts/prepare-flatpaks.sh` | Prepares the Flatpak system installation that is bundled in the image |
+| `scripts/manifest.py` | Reads the manifest for the other scripts |
 | `scripts/trust-key.sh` | Adds the ChoutesOS package signing key to your pacman keyring |
-| `scripts/qemu.sh` | Boots an ISO in QEMU/KVM, in UEFI or BIOS mode |
+| `scripts/qemu.sh` | Boots an ISO in QEMU/KVM, in UEFI or BIOS mode, with or without network |
+
+## Applications
+
+Graphical applications are Flatpaks from Flathub (and ElyPrism Launcher from its official repository), with Bazaar as the application store. Applications that need native integration are native packages: Steam, Vesktop (`vesktop-bin`), Spectacle, the Helium browser, `paru`, and the KDE system applications. `profile/applications.yaml` lists every application with its source.
+
+The Flatpak applications, their runtimes, and their extensions are downloaded when the image is built and stored in the image as a complete Flatpak system installation (`/var/lib/flatpak`, an OSTree repository with deployed applications). The installer copies it to the new system together with everything else, so installation needs no internet connection and no application is downloaded after the first start. Flathub stays configured, so the applications are updated normally afterwards. The exact refs and commits of every build are written to `applications.lock` next to the ISO.
 
 ## Building
 
-Requirements: an Arch Linux system with `archiso`, `sudo`, and about 25 GB of free disk space.
+Requirements: an Arch Linux system with `archiso`, `flatpak`, `ostree`, `python-yaml`, `sudo`, an internet connection, and about 40 GB of free disk space.
 
 1. Check out [choutes-pkgs](https://github.com/ChoutesOS/choutes-pkgs) next to this repository and build its repository with `scripts/release.sh` (output in `out/x86_64`).
-2. Provide a local repository named `choutesos-local` with the packages that are not in the Arch repositories (`calamares`, `ckbcomp`, `helium-browser-bin`, `linux-xanmod-linux-bin-x64v2`, `linux-xanmod-linux-headers-bin-x64v2`). These are built from their AUR recipes as a normal user.
+2. Run `scripts/build-aur.sh` as a normal user. It builds the AUR packages of the manifest into the local repository `choutesos-local`.
 3. Run `scripts/trust-key.sh` once, then `scripts/build.sh`. Use `scripts/build.sh --release` for the smaller, slower compression used for published images.
 
-The build writes the ISO and its SHA-256 checksum to `~/choutesos-work/iso-build/out`. See the comments at the top of `scripts/build.sh` for the environment variables that change these locations.
+The build writes the ISO, its SHA-256 checksum, and its application lock file to `~/choutesos-work/iso-build/out`. See the comments at the top of `scripts/build.sh` for the environment variables that change these locations.
 
 ## Testing in a virtual machine
 
@@ -51,9 +61,10 @@ The build writes the ISO and its SHA-256 checksum to `~/choutesos-work/iso-build
 scripts/qemu.sh --uefi path/to/choutesos.iso
 scripts/qemu.sh --bios path/to/choutesos.iso
 scripts/qemu.sh --uefi --disk ~/vm/choutesos.qcow2 path/to/choutesos.iso
+scripts/qemu.sh --uefi --offline --disk ~/vm/choutesos.qcow2 path/to/choutesos.iso
 ```
 
-The last form creates a 40 GiB virtual disk for testing the installer. UEFI mode needs `edk2-ovmf`.
+The forms with `--disk` create a 40 GiB virtual disk for testing the installer; `--offline` removes the network card to test an installation without internet. UEFI mode needs `edk2-ovmf`.
 
 ## Kernels
 

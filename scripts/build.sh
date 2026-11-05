@@ -9,7 +9,10 @@
 #                         Arch repositories, named choutesos-local.db (default: ../localrepo/x86_64)
 #   CHOUTESOS_WORK        Work directory (default: ~/choutesos-work/iso-build)
 #
-# Requires: archiso, sudo. Run scripts/trust-key.sh once before the first build.
+# Requires: archiso, flatpak, ostree, python-yaml, sudo. Run scripts/trust-key.sh once
+# before the first build, and scripts/build-aur.sh before each build.
+#
+# The package list and the bundled Flatpak applications come from profile/applications.yaml.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -34,6 +37,12 @@ case "${1:-}" in
 esac
 
 command -v mkarchiso >/dev/null || die "archiso is not installed (sudo pacman -S archiso)"
+for tool in flatpak ostree; do
+  command -v "${tool}" >/dev/null || die "${tool} is not installed (sudo pacman -S ${tool})"
+done
+python3 -c 'import yaml' 2>/dev/null || die "python-yaml is not installed (sudo pacman -S python-yaml)"
+MANIFEST="${ROOT}/profile/applications.yaml"
+FLATPAK_ROOT="${WORK}/flatpak"
 [[ -d "${RELENG}" ]] || die "archiso releng profile not found at ${RELENG}"
 [[ -f "${PKG_REPO}/choutesos.db" ]] || die "ChoutesOS repository not found: ${PKG_REPO}"
 [[ -f "${LOCAL_REPO}/choutesos-local.db" ]] || die "local repository not found: ${LOCAL_REPO}"
@@ -60,7 +69,9 @@ find "${PROFILE}/airootfs/etc/systemd/system" \( -name 'systemd-networkd*' -o -n
   -exec rm -rf {} + 2>/dev/null || true
 
 cp -a "${ROOT}/profile/airootfs/." "${PROFILE}/airootfs/"
-cp "${ROOT}/profile/packages.x86_64" "${PROFILE}/packages.x86_64"
+python3 "${ROOT}/scripts/manifest.py" "${MANIFEST}" packages > "${PROFILE}/packages.x86_64"
+install -Dm644 /dev/null "${PROFILE}/airootfs/usr/share/choutesos/applications.json"
+python3 "${ROOT}/scripts/manifest.py" "${MANIFEST}" json > "${PROFILE}/airootfs/usr/share/choutesos/applications.json"
 cp "${ROOT}/profile/profiledef.sh" "${PROFILE}/profiledef.sh"
 cp "${ROOT}/profile/syslinux/splash.png" "${PROFILE}/syslinux/splash.png"
 sed -e "s|@LOCALREPO@|${LOCAL_REPO}|g" -e "s|@PKGREPO@|${PKG_REPO}|g" \
@@ -131,13 +142,27 @@ while read -r pkg; do
 done < "${PROFILE}/packages.x86_64"
 (( missing == 0 )) || die "some packages were not found; fix profile/packages.x86_64"
 
+echo "==> Preparing the bundled Flatpak applications"
+mkdir -p "${OUT}"
+lock="${WORK}/applications.lock"
+sudo bash "${ROOT}/scripts/prepare-flatpaks.sh" "${MANIFEST}" "${FLATPAK_ROOT}" "${lock}"
+sudo mkdir -p "${PROFILE}/airootfs/var/lib"
+sudo cp -a "${FLATPAK_ROOT}/var/lib/flatpak" "${PROFILE}/airootfs/var/lib/"
+sudo install -Dm644 "${lock}" "${PROFILE}/airootfs/usr/share/choutesos/applications.lock"
+
 echo "==> Building the ISO (${QUALITY} compression)"
 # Packages rebuilt with the same version would fail the checksum check against stale cached copies.
 sudo rm -f /var/cache/pacman/pkg/choutesos-*.pkg.tar.zst*
 sudo env CHOUTESOS_ISO_QUALITY="${QUALITY}" mkarchiso -v -w "${WORK}/work" -o "${OUT}" "${PROFILE}"
 sudo chown -R "$(id -u):$(id -g)" "${OUT}"
 
+echo "==> Verifying the Flatpak installation inside the image"
+image_flatpak="${WORK}/work/x86_64/airootfs/var/lib/flatpak"
+sudo ostree fsck --repo="${image_flatpak}/repo" --quiet
+sudo env FLATPAK_SYSTEM_DIR="${image_flatpak}" flatpak --system list --columns=application,branch,origin
+
 iso="$(ls -t "${OUT}"/choutesos-*.iso | head -1)"
+cp "${lock}" "${iso%.iso}.applications.lock"
 for image in "vmlinuz-${KERNEL}" "initramfs-${KERNEL}.img" "vmlinuz-${KERNEL_LTS}" "initramfs-${KERNEL_LTS}.img"; do
   [[ -f "${WORK}/work/iso/arch/boot/x86_64/${image}" ]] || die "missing on the image: ${image}"
 done

@@ -16,7 +16,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Hidden boot menus, removal of unused network boot hooks from the initramfs, and `pv` for copy-to-RAM progress.
 - XanMod (`linux-xanmod-linux-bin-x64v2`) as the default kernel with headers, and the LTS kernel as a second boot entry.
 
+- `profile/applications.yaml`: one manifest for the native packages, the AUR packages, and the Flatpak applications; the package list of the image is generated from it.
+- Bundled Flatpak applications: a complete Flatpak system installation with all runtimes and extensions is prepared during the build and stored in the image, so installation works without internet. `applications.lock` records the exact commits.
+- `scripts/build-aur.sh` builds the pinned AUR packages (including Vesktop, paru, and the Bibata cursor) before the image.
+- Installer launcher with an internet connection check: Connect to Wi-Fi or Continue Offline.
+- `scripts/qemu.sh --offline` for installation tests without network.
+
 ### Changed
 
 - The installer shortcut of the live session uses an optical disc icon.
 - Inter and JetBrains Mono fonts replace Hack in the package list.
+- Bazaar, Gwenview, Okular, and KCalc are Flatpak applications instead of native packages.
+- `unarchiver` provides the `unar` command from the requested archive tools.

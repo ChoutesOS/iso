@@ -48,7 +48,7 @@ Type=Application
 Name=Install ChoutesOS
 Comment=Install ChoutesOS on this computer
 Icon=media-optical
-Exec=pkexec /usr/bin/calamares
+Exec=/usr/local/bin/choutesos-install
 Terminal=false
 Categories=System;
 EOF

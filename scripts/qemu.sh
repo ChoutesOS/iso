@@ -1,34 +1,41 @@
 #!/usr/bin/env bash
 # Boot an ISO in QEMU/KVM, in UEFI or BIOS mode.
 #
-# Usage: scripts/qemu.sh --uefi|--bios [--disk FILE] [--ram MiB] [ISO]
+# Usage: scripts/qemu.sh --uefi|--bios [--disk FILE] [--ram MiB] [--offline] [ISO]
 #
 # With --disk, a virtual disk of 40 GiB is created if it does not exist, so that the
 # installer can be tested. Without an ISO, the virtual disk is booted (to test an
 # installed system). In UEFI mode with --disk, the firmware settings are kept next to
-# the disk. Set QEMU_GL=1 to use host OpenGL acceleration.
+# the disk. --offline starts the machine without a network card, to test offline
+# installation. Set QEMU_GL=1 to use host OpenGL acceleration.
 set -euo pipefail
 
 MODE=""
 DISK=""
 RAM=6144
 ISO=""
+NET=1
 while (( $# )); do
   case "$1" in
     --uefi) MODE=uefi ;;
     --bios) MODE=bios ;;
     --disk) DISK="$2"; shift ;;
     --ram) RAM="$2"; shift ;;
+    --offline) NET=0 ;;
     -*) echo "unknown option: $1" >&2; exit 2 ;;
     *) ISO="$1" ;;
   esac
   shift
 done
-[[ -n "${MODE}" && ( -f "${ISO}" || -n "${DISK}" ) ]] || { echo "usage: $0 --uefi|--bios [--disk FILE] [--ram MiB] [ISO]" >&2; exit 2; }
+[[ -n "${MODE}" && ( -f "${ISO}" || -n "${DISK}" ) ]] || { echo "usage: $0 --uefi|--bios [--disk FILE] [--ram MiB] [--offline] [ISO]" >&2; exit 2; }
 
 args=(-enable-kvm -cpu host -smp 4 -m "${RAM}"
-      -device qemu-xhci -device usb-tablet -device usb-kbd
-      -device virtio-net-pci,netdev=net0 -netdev user,id=net0)
+      -device qemu-xhci -device usb-tablet -device usb-kbd)
+if (( NET )); then
+  args+=(-device virtio-net-pci,netdev=net0 -netdev user,id=net0)
+else
+  args+=(-nic none)
+fi
 if [[ -n "${ISO}" ]]; then
   args+=(-boot d -cdrom "${ISO}")
 else
