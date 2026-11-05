@@ -102,5 +102,5 @@ The ChoutesOS name, logo and wallpapers are not covered by that license.
 
 ---
 
-<sub>ChoutesOS is copyrighted since 2026 by Muhammad Wafiq. The ChoutesOS name, logo, and artwork are trademarks of Muhammad Wafiq. All rights reserved.<br>
+<sub>ChoutesOS is copyrighted since 2026 by the ChoutesOS project. The ChoutesOS name, logo, and artwork are trademarks of the ChoutesOS project. All rights reserved.<br>
 Linux® is the registered trademark of Linus Torvalds in the U.S. and other countries. Arch Linux, KDE, and Plasma are trademarks of their respective owners.</sub>
