@@ -1,0 +1,48 @@
+#!/usr/bin/bash
+# Used by scripts/build.sh in place of pacstrap while mkarchiso builds the image.
+# Runs the real pacstrap, then makes sure that nothing is left inside the new root: a program
+# that a package started and that is still running keeps /proc of the new root busy, so
+# pacstrap cannot unmount it, and mkarchiso would then pack the /proc of the build computer
+# into the image. Such programs are stopped and the mounts are removed; both are reported.
+set -u
+target=""
+args=("$@")
+for (( i = 0; i < ${#args[@]}; i++ )); do
+  if [[ "${args[i]}" == "--" ]]; then target="${args[i + 1]:-}"; break; fi
+done
+if [[ -z "${target}" ]]; then
+  # Without "--" the first argument that is a directory is the new root.
+  for a in "${args[@]}"; do [[ -d "${a}" ]] && { target="${a}"; break; }; done
+fi
+
+[[ -n "${CHOUTESOS_PACSTRAP_MARK:-}" ]] && touch "${CHOUTESOS_PACSTRAP_MARK}"
+/usr/bin/pacstrap "$@"
+status=$?
+
+[[ -n "${target}" && -d "${target}" ]] || exit "${status}"
+root="$(realpath "${target}")"
+left() {
+  local p r
+  for p in /proc/[0-9]*; do
+    r="$(readlink "${p}/root" 2>/dev/null)" || continue
+    [[ "${r}" == "${root}" || "${r}" == "${root}/"* ]] && echo "${p#/proc/}"
+  done
+}
+pids="$(left)"
+if [[ -n "${pids}" ]]; then
+  for pid in ${pids}; do
+    echo "choutesos: stopping a program left running in the new root: PID ${pid} $(tr '\0' ' ' < "/proc/${pid}/cmdline" 2>/dev/null)" >&2
+  done
+  kill -TERM ${pids} 2>/dev/null
+  sleep 3
+  pids="$(left)"
+  [[ -n "${pids}" ]] && kill -KILL ${pids} 2>/dev/null && sleep 1
+fi
+mounts="$(findmnt -rno TARGET | grep -F -e "${root}/" | sort -r)"
+if [[ -n "${mounts}" ]]; then
+  while read -r m; do
+    echo "choutesos: removing a mount left in the new root: ${m}" >&2
+    umount -l "${m}" || { echo "choutesos: could not unmount ${m}" >&2; exit 1; }
+  done <<<"${mounts}"
+fi
+exit "${status}"

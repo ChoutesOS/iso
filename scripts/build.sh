@@ -188,13 +188,29 @@ sudo rm -f /var/cache/pacman/pkg/choutesos-*.pkg.tar.zst*
 for pkg in "${PKG_REPO}"/*.pkg.tar.zst; do
   sudo rm -f "/var/cache/pacman/pkg/${pkg##*/}" "/var/cache/pacman/pkg/${pkg##*/}.sig"
 done
-sudo env CHOUTESOS_ISO_QUALITY="${QUALITY}" mkarchiso -v -w "${WORK}/work" -o "${OUT}" "${PROFILE}"
+# mkarchiso runs pacstrap through scripts/pacstrap-wrapper, which stops programs that a package
+# left running in the new root and removes mounts left there, so that the image never
+# contains the /proc of this computer.
+mark="${WORK}/pacstrap-wrapper.used"
+sudo rm -f "${mark}"
+sudo env PATH="${ROOT}/scripts/pacstrap-wrapper:${PATH}" CHOUTESOS_PACSTRAP_MARK="${mark}" \
+  CHOUTESOS_ISO_QUALITY="${QUALITY}" mkarchiso -v -w "${WORK}/work" -o "${OUT}" "${PROFILE}"
 sudo chown -R "$(id -u):$(id -g)" "${OUT}"
+[[ -f "${mark}" ]] || die "mkarchiso did not use scripts/pacstrap-wrapper"
 
 echo "==> Verifying the Flatpak installation inside the image file system"
 mnt="$(mktemp -d)"
 sudo mount -o loop,ro "${WORK}/work/iso/arch/x86_64/airootfs.sfs" "${mnt}"
 verify_status=0
+# /proc and /sys of the image must be empty directories.
+for d in proc sys; do
+  if [[ -n "$(sudo find "${mnt}/${d}" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null)" ]]; then
+    echo "error: /${d} in the image is not empty" >&2
+    sudo umount "${mnt}"; rmdir "${mnt}"
+    rm -f "$(ls -t "${OUT}"/choutesos-*.iso | head -1)"
+    die "the image contains files of the build computer; it was deleted"
+  fi
+done
 sudo test ! -e "${mnt}/var/lib/choutesos-flatpak.tar.zst" || verify_status=1
 if [[ "${QUALITY}" == release ]]; then
   # Full check of every object; slow on an xz image, so only for release images.
