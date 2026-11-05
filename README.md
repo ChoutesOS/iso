@@ -14,7 +14,7 @@ Build profile for the ChoutesOS live and installation ISO, based on [archiso](ht
 
 ## Status
 
-This repository is private. It produces the development builds used for testing and the release images published on [choutes.com](https://choutes.com).
+This repository is private. It produced ChoutesOS 2026.11.05, the first release. Installed systems are updated through choutes-pkgs; a new image is built only when the installation medium itself must change.
 
 ## Repository layout
 
@@ -99,3 +99,8 @@ ChoutesOS is an independent project and is not affiliated with Arch Linux.
 Source code and documentation in this repository are licensed under the GNU General Public License, version 3 or (at your option) any later version. See [LICENSE](LICENSE).
 
 The ChoutesOS name, logo and wallpapers are not covered by that license.
+
+---
+
+<sub>ChoutesOS is copyrighted since 2026 by Muhammad Wafiq. The ChoutesOS name, logo, and artwork are trademarks of Muhammad Wafiq. All rights reserved.<br>
+Linux® is the registered trademark of Linus Torvalds in the U.S. and other countries. Arch Linux, KDE, and Plasma are trademarks of their respective owners.</sub>
