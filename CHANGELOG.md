@@ -21,9 +21,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `scripts/build-aur.sh` builds the pinned AUR packages (including Vesktop, paru, and the Bibata cursor) before the image.
 - Installer launcher with an internet connection check: Connect to Wi-Fi or Continue Offline.
 - `scripts/qemu.sh --offline` for installation tests without network.
-- NVIDIA driver sets on the image (`scripts/prepare-drivers.sh`): the NVIDIA open kernel modules and the NVIDIA 580 legacy driver, with their dependencies, for installation without internet. `linux-lts-headers` and `dkms` are part of the image so the kernel modules can be built for both kernels.
-- *Safe graphics* boot entry (`nomodeset`) for graphics cards that do not show the live session.
-- `nodeps` option for AUR packages whose build needs none of their dependencies.
 
 ### Fixed
 

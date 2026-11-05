@@ -23,7 +23,7 @@ srcinfo_version() {
 }
 
 added=()
-while read -r base version mode pkgs; do
+while read -r base version pkgs; do
   missing=0
   for p in ${pkgs}; do
     compgen -G "${REPO}/${p}-${version}-*.pkg.tar.zst" >/dev/null || missing=1
@@ -49,11 +49,7 @@ while read -r base version mode pkgs; do
   git -C "${dir}" checkout -q --detach "${commit}"
   echo "    AUR commit ${commit}"
   grep -E '^\s*source(_x86_64)? = ' "${dir}/.SRCINFO" | sed 's/^/    /' || true
-  if [[ "${mode}" == nodeps ]]; then
-    ( cd "${dir}" && makepkg --nodeps --noconfirm --cleanbuild --clean --force )
-  else
-    ( cd "${dir}" && makepkg --syncdeps --rmdeps --needed --noconfirm --cleanbuild --clean --force )
-  fi
+  ( cd "${dir}" && makepkg --syncdeps --rmdeps --needed --noconfirm --cleanbuild --clean --force )
   for p in ${pkgs}; do
     mapfile -t found < <(compgen -G "${dir}/${p}-${version}-*.pkg.tar.zst" || true)
     [[ ${#found[@]} -gt 0 ]] || die "${base}: package ${p} ${version} was not produced"

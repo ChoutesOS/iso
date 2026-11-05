@@ -109,25 +109,6 @@ INITRD /%INSTALL_DIR%/boot/%ARCH%/initramfs-${KERNEL_LTS}.img
 APPEND archisobasedir=%INSTALL_DIR% archisosearchuuid=%ARCHISO_UUID% %KERNEL_PARAMS%
 MENU
 
-# Safe graphics: no kernel mode setting, for graphics cards that do not show the live
-# session with their normal driver. The desktop then uses a basic display driver.
-sed -e 's/^title .*/title    ChoutesOS install medium, safe graphics (%ARCH%, UEFI)/' \
-    -e 's/^sort-key .*/sort-key 01b/' -e '/^options / s/$/ nomodeset/' \
-    "${entry}" > "${PROFILE}/efiboot/loader/entries/01b-choutesos-safe-graphics.conf"
-grep -q 'nomodeset' "${PROFILE}/efiboot/loader/entries/01b-choutesos-safe-graphics.conf" \
-  || die "could not create the safe graphics boot entry"
-cat >> "${sys}" <<MENU
-
-LABEL choutesossafe
-TEXT HELP
-Boot ChoutesOS with basic graphics, for graphics cards that do not show the live session.
-ENDTEXT
-MENU LABEL ChoutesOS install medium, safe graphics (%ARCH%, BIOS)
-LINUX /%INSTALL_DIR%/boot/%ARCH%/vmlinuz-${KERNEL}
-INITRD /%INSTALL_DIR%/boot/%ARCH%/initramfs-${KERNEL}.img
-APPEND archisobasedir=%INSTALL_DIR% archisosearchuuid=%ARCHISO_UUID% %KERNEL_PARAMS% nomodeset
-MENU
-
 # Boot menu branding and boot splash.
 grep -rl "Arch Linux" "${PROFILE}/efiboot" "${PROFILE}/syslinux" "${PROFILE}/grub" 2>/dev/null \
   | xargs -r sed -i 's/Arch Linux/ChoutesOS/g'
@@ -168,14 +149,6 @@ while read -r pkg; do
 done < "${PROFILE}/packages.x86_64"
 (( missing == 0 )) || die "some packages were not found; fix profile/packages.x86_64"
 
-echo "==> Collecting the NVIDIA driver sets"
-# Kept between builds; prepare-drivers.sh downloads only what changed.
-DRIVERS="${WORK}/drivers"
-sudo bash "${ROOT}/scripts/prepare-drivers.sh" "${MANIFEST}" "${PROFILE}/pacman.conf" "${DB}" \
-  "${PROFILE}/packages.x86_64" "${DRIVERS}"
-sudo mkdir -p "${PROFILE}/airootfs/usr/share/choutesos/drivers"
-sudo cp -r "${DRIVERS}/." "${PROFILE}/airootfs/usr/share/choutesos/drivers/"
-
 echo "==> Preparing the bundled Flatpak applications"
 mkdir -p "${OUT}"
 lock="${WORK}/applications.lock"
@@ -195,7 +168,7 @@ sudo rm -f /var/cache/pacman/pkg/choutesos-*.pkg.tar.zst*
 sudo env CHOUTESOS_ISO_QUALITY="${QUALITY}" mkarchiso -v -w "${WORK}/work" -o "${OUT}" "${PROFILE}"
 sudo chown -R "$(id -u):$(id -g)" "${OUT}"
 
-echo "==> Verifying the Flatpak installation and the driver sets inside the image file system"
+echo "==> Verifying the Flatpak installation inside the image file system"
 mnt="$(mktemp -d)"
 sudo mount -o loop,ro "${WORK}/work/iso/arch/x86_64/airootfs.sfs" "${mnt}"
 verify_status=0
@@ -207,18 +180,9 @@ else
   sudo ostree refs --repo="${mnt}/var/lib/flatpak/repo" >/dev/null || verify_status=1
 fi
 sudo env FLATPAK_SYSTEM_DIR="${mnt}/var/lib/flatpak" flatpak --system list --columns=application,branch,origin || verify_status=1
-while read -r name packages; do
-  for pkg in ${packages}; do
-    if [[ -z "$(sudo find "${mnt}/usr/share/choutesos/drivers/${name}" -name "${pkg}-[0-9]*.pkg.tar.zst" 2>/dev/null)" ]]; then
-      echo "missing in the image: driver package ${pkg} (${name})" >&2
-      verify_status=1
-    fi
-  done
-done < <(python3 "${ROOT}/scripts/manifest.py" "${MANIFEST}" drivers)
-echo "NVIDIA driver sets in the image: $(sudo du -sh "${mnt}/usr/share/choutesos/drivers" | cut -f1)"
 sudo umount "${mnt}"
 rmdir "${mnt}"
-(( verify_status == 0 )) || die "the Flatpak installation or the driver sets in the image are not valid"
+(( verify_status == 0 )) || die "the Flatpak installation in the image is not valid"
 
 iso="$(ls -t "${OUT}"/choutesos-*.iso | head -1)"
 cp "${lock}" "${iso%.iso}.applications.lock"
