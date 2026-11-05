@@ -30,6 +30,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The image build no longer fails when a package of the ChoutesOS repository, such as `plasma-setup`, was rebuilt with the same version: its cached copy is removed first.
 - The bundled Flatpak installation is stored as an archive in the profile and unpacked by a pacman hook inside the image, because the profile copy of mkarchiso drops file modes and ownership and corrupted OSTree objects; the build now checks the repository inside the finished SquashFS image.
 
 ### Changed

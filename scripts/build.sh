@@ -182,8 +182,12 @@ sudo tar --create --file "${PROFILE}/airootfs/var/lib/choutesos-flatpak.tar.zst"
 sudo install -Dm644 "${lock}" "${PROFILE}/airootfs/usr/share/choutesos/applications.lock"
 
 echo "==> Building the ISO (${QUALITY} compression)"
-# Packages rebuilt with the same version would fail the checksum check against stale cached copies.
+# Packages of the ChoutesOS repository are rebuilt with the same version; a cached copy of an
+# earlier build would fail the checksum check. Remove the cached copy of every one of them.
 sudo rm -f /var/cache/pacman/pkg/choutesos-*.pkg.tar.zst*
+for pkg in "${PKG_REPO}"/*.pkg.tar.zst; do
+  sudo rm -f "/var/cache/pacman/pkg/${pkg##*/}" "/var/cache/pacman/pkg/${pkg##*/}.sig"
+done
 sudo env CHOUTESOS_ISO_QUALITY="${QUALITY}" mkarchiso -v -w "${WORK}/work" -o "${OUT}" "${PROFILE}"
 sudo chown -R "$(id -u):$(id -g)" "${OUT}"
 
