@@ -1,0 +1,56 @@
+#!/usr/bin/bash
+# Creates the temporary live session user, automatic login, and the installer shortcut.
+# This runs only on the live medium and writes only to the live overlay, so none of it
+# is copied to an installed system.
+set -eu
+
+user=liveuser
+groups=()
+for group in wheel audio video storage optical input lp; do
+  if getent group "${group}" >/dev/null; then
+    groups+=("${group}")
+  fi
+done
+
+if ! id "${user}" >/dev/null 2>&1; then
+  useradd --create-home --shell /usr/bin/bash --groups "$(IFS=,; echo "${groups[*]}")" "${user}"
+fi
+passwd --delete "${user}"
+
+install -dm750 /etc/sudoers.d
+cat > /etc/sudoers.d/10-choutesos-live <<'EOF'
+%wheel ALL=(ALL:ALL) NOPASSWD: ALL
+EOF
+chmod 440 /etc/sudoers.d/10-choutesos-live
+
+install -dm755 /etc/polkit-1/rules.d
+cat > /etc/polkit-1/rules.d/49-choutesos-live.rules <<'EOF'
+polkit.addRule(function(action, subject) {
+    if (subject.isInGroup("wheel")) {
+        return polkit.Result.YES;
+    }
+});
+EOF
+
+install -dm755 /etc/sddm.conf.d
+cat > /etc/sddm.conf.d/autologin.conf <<'EOF'
+[Autologin]
+User=liveuser
+Session=plasma.desktop
+Relogin=false
+EOF
+
+desktop="/home/${user}/Desktop"
+install -d -o "${user}" -g "${user}" "${desktop}"
+cat > "${desktop}/install-choutesos.desktop" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Install ChoutesOS
+Comment=Install ChoutesOS on this computer
+Icon=media-optical
+Exec=pkexec /usr/bin/calamares
+Terminal=false
+Categories=System;
+EOF
+chown "${user}:${user}" "${desktop}/install-choutesos.desktop"
+chmod 755 "${desktop}/install-choutesos.desktop"

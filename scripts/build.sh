@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+# Build the ChoutesOS ISO from the profile in this repository.
+#
+# Usage: scripts/build.sh [--release]
+#
+# Environment:
+#   CHOUTESOS_PKG_REPO    Directory of the signed ChoutesOS repository (default: ../choutes-pkgs/out/x86_64)
+#   CHOUTESOS_LOCAL_REPO  Directory of the local repository with packages that are not in the
+#                         Arch repositories, named choutesos-local.db (default: ../localrepo/x86_64)
+#   CHOUTESOS_WORK        Work directory (default: ~/choutesos-work/iso-build)
+#
+# Requires: archiso, sudo. Run scripts/trust-key.sh once before the first build.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PKG_REPO="${CHOUTESOS_PKG_REPO:-${ROOT}/../choutes-pkgs/out/x86_64}"
+LOCAL_REPO="${CHOUTESOS_LOCAL_REPO:-${ROOT}/../localrepo/x86_64}"
+WORK="${CHOUTESOS_WORK:-${HOME}/choutesos-work/iso-build}"
+RELENG="/usr/share/archiso/configs/releng"
+# Default kernel of the image (prebuilt XanMod, x86-64-v2) and the LTS kernel for hardware
+# that does not start with it. The names are the pkgbase of the kernel packages.
+KERNEL="linux-xanmod-linux-bin-x64v2"
+KERNEL_LTS="linux-lts"
+PROFILE="${WORK}/profile"
+OUT="${WORK}/out"
+QUALITY=fast
+
+die() { echo "error: $*" >&2; exit 1; }
+
+case "${1:-}" in
+  "") ;;
+  --release) QUALITY=release ;;
+  *) die "usage: $0 [--release]" ;;
+esac
+
+command -v mkarchiso >/dev/null || die "archiso is not installed (sudo pacman -S archiso)"
+[[ -d "${RELENG}" ]] || die "archiso releng profile not found at ${RELENG}"
+[[ -f "${PKG_REPO}/choutesos.db" ]] || die "ChoutesOS repository not found: ${PKG_REPO}"
+[[ -f "${LOCAL_REPO}/choutesos-local.db" ]] || die "local repository not found: ${LOCAL_REPO}"
+PKG_REPO="$(cd "${PKG_REPO}" && pwd)"
+LOCAL_REPO="$(cd "${LOCAL_REPO}" && pwd)"
+
+echo "==> Preparing the profile in ${PROFILE}"
+sudo rm -rf --one-file-system "${WORK}/work" "${PROFILE}"
+mkdir -p "${WORK}"
+cp -a "${RELENG}" "${PROFILE}"
+
+# Remove the parts of the stock profile that ChoutesOS replaces.
+rm -rf "${PROFILE}/airootfs/etc/motd" \
+       "${PROFILE}/airootfs/etc/systemd/network" \
+       "${PROFILE}/airootfs/etc/ssh" \
+       "${PROFILE}/airootfs/etc/systemd/system/getty@tty1.service.d" \
+       "${PROFILE}/airootfs/root/.automated_script.sh" \
+       "${PROFILE}/airootfs/root/.zlogin" \
+       "${PROFILE}/airootfs/usr/local/bin/choose-mirror" \
+       "${PROFILE}/airootfs/usr/local/bin/Installation_guide" \
+       "${PROFILE}/airootfs/usr/local/bin/livecd-sound"
+find "${PROFILE}/airootfs/etc/systemd/system" \( -name 'systemd-networkd*' -o -name 'iwd*' -o -name 'sshd*' \
+  -o -name 'reflector*' -o -name 'choose-mirror*' -o -name 'livecd-*' -o -name 'cloud-*' -o -name 'hv_*' \) \
+  -exec rm -rf {} + 2>/dev/null || true
+
+cp -a "${ROOT}/profile/airootfs/." "${PROFILE}/airootfs/"
+cp "${ROOT}/profile/packages.x86_64" "${PROFILE}/packages.x86_64"
+cp "${ROOT}/profile/profiledef.sh" "${PROFILE}/profiledef.sh"
+cp "${ROOT}/profile/syslinux/splash.png" "${PROFILE}/syslinux/splash.png"
+sed -e "s|@LOCALREPO@|${LOCAL_REPO}|g" -e "s|@PKGREPO@|${PKG_REPO}|g" \
+  "${ROOT}/profile/pacman.conf" > "${PROFILE}/pacman.conf"
+
+# Kernels: boot XanMod by default and add an LTS entry to each boot menu.
+for file in "${PROFILE}"/efiboot/loader/entries/*.conf "${PROFILE}"/syslinux/*.cfg "${PROFILE}"/grub/*.cfg; do
+  [[ -f "${file}" ]] || continue
+  sed -i -E -e "s#/vmlinuz-linux([[:space:]]|\$)#/vmlinuz-${KERNEL}\1#g" \
+            -e "s#/initramfs-linux\.img#/initramfs-${KERNEL}.img#g" "${file}"
+done
+entry="${PROFILE}/efiboot/loader/entries/01-archiso-linux.conf"
+grep -q "vmlinuz-${KERNEL}" "${entry}" || die "could not set the kernel in ${entry}"
+sed -e "s#vmlinuz-${KERNEL}#vmlinuz-${KERNEL_LTS}#; s#initramfs-${KERNEL}\.img#initramfs-${KERNEL_LTS}.img#" \
+    -e 's/^title .*/title    ChoutesOS install medium, LTS kernel (%ARCH%, UEFI)/' \
+    -e 's/^sort-key .*/sort-key 01a/' "${entry}" > "${PROFILE}/efiboot/loader/entries/01a-choutesos-lts.conf"
+sys="${PROFILE}/syslinux/archiso_sys-linux.cfg"
+grep -q "vmlinuz-${KERNEL}" "${sys}" || die "could not set the kernel in ${sys}"
+cat >> "${sys}" <<MENU
+
+LABEL choutesoslts
+TEXT HELP
+Boot ChoutesOS with the LTS kernel, for computers that do not start with the default kernel.
+ENDTEXT
+MENU LABEL ChoutesOS install medium, LTS kernel (%ARCH%, BIOS)
+LINUX /%INSTALL_DIR%/boot/%ARCH%/vmlinuz-${KERNEL_LTS}
+INITRD /%INSTALL_DIR%/boot/%ARCH%/initramfs-${KERNEL_LTS}.img
+APPEND archisobasedir=%INSTALL_DIR% archisosearchuuid=%ARCHISO_UUID% %KERNEL_PARAMS%
+MENU
+
+# Boot menu branding and boot splash.
+grep -rl "Arch Linux" "${PROFILE}/efiboot" "${PROFILE}/syslinux" "${PROFILE}/grub" 2>/dev/null \
+  | xargs -r sed -i 's/Arch Linux/ChoutesOS/g'
+for file in "${PROFILE}"/efiboot/loader/entries/*.conf "${PROFILE}"/syslinux/*.cfg; do
+  [[ -f "${file}" ]] || continue
+  sed -i -E '/archisobasedir/{/ splash/!s/$/ quiet splash/}' "${file}"
+done
+initcpio="${PROFILE}/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
+sed -i -E '/^HOOKS=/ s/\budev\b/udev plymouth/' "${initcpio}"
+grep -q 'plymouth' "${initcpio}" || die "could not add the plymouth hook to ${initcpio}"
+# Network boot hooks are not used and need packages that are not installed.
+sed -i -E 's/ archiso_pxe_(common|nbd|http|nfs)//g' "${initcpio}"
+
+# Hide the boot menus during normal startup. A key press shows them again.
+loader="${PROFILE}/efiboot/loader/loader.conf"
+if [[ -f "${loader}" ]]; then
+  if grep -q '^timeout' "${loader}"; then sed -i 's/^timeout.*/timeout 0/' "${loader}"; else echo 'timeout 0' >> "${loader}"; fi
+fi
+syshead="${PROFILE}/syslinux/archiso_head.cfg"
+if [[ -f "${syshead}" ]]; then
+  sed -i -E 's/^TIMEOUT .*/TIMEOUT 10/' "${syshead}"
+  grep -q '^MENU HIDDEN' "${syshead}" || echo 'MENU HIDDEN' >> "${syshead}"
+fi
+
+echo "==> Checking that every package can be found"
+DB="${WORK}/db"
+sudo rm -rf "${DB}"
+sudo mkdir -p "${DB}/local"
+echo 9 | sudo tee "${DB}/local/ALPM_DB_VERSION" >/dev/null
+sudo pacman --config "${PROFILE}/pacman.conf" --dbpath "${DB}" -Sy >/dev/null
+missing=0
+while read -r pkg; do
+  [[ -z "${pkg}" || "${pkg}" == \#* ]] && continue
+  if ! sudo pacman --config "${PROFILE}/pacman.conf" --dbpath "${DB}" -Si "${pkg}" >/dev/null 2>&1; then
+    echo "missing package: ${pkg}" >&2
+    missing=1
+  fi
+done < "${PROFILE}/packages.x86_64"
+(( missing == 0 )) || die "some packages were not found; fix profile/packages.x86_64"
+
+echo "==> Building the ISO (${QUALITY} compression)"
+# Packages rebuilt with the same version would fail the checksum check against stale cached copies.
+sudo rm -f /var/cache/pacman/pkg/choutesos-*.pkg.tar.zst*
+sudo env CHOUTESOS_ISO_QUALITY="${QUALITY}" mkarchiso -v -w "${WORK}/work" -o "${OUT}" "${PROFILE}"
+sudo chown -R "$(id -u):$(id -g)" "${OUT}"
+
+iso="$(ls -t "${OUT}"/choutesos-*.iso | head -1)"
+for image in "vmlinuz-${KERNEL}" "initramfs-${KERNEL}.img" "vmlinuz-${KERNEL_LTS}" "initramfs-${KERNEL_LTS}.img"; do
+  [[ -f "${WORK}/work/iso/arch/boot/x86_64/${image}" ]] || die "missing on the image: ${image}"
+done
+( cd "${OUT}" && sha256sum "$(basename "${iso}")" > "$(basename "${iso}").sha256" )
+echo "==> Done"
+ls -lh "${iso}"
+cat "${iso}.sha256"

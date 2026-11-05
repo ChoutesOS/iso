@@ -1,0 +1,22 @@
+# archiso build output
+work/
+out/
+*.iso
+*.img
+*.qcow2
+*.sha256
+*.sha512
+*.b2
+
+# Secrets
+*.key
+*.pem
+.env
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+.vscode/
