@@ -55,6 +55,8 @@ PKG_REPO="$(cd "${PKG_REPO}" && pwd)"
 LOCAL_REPO="$(cd "${LOCAL_REPO}" && pwd)"
 
 echo "==> Preparing the profile in ${PROFILE}"
+# Mounts left behind by an interrupted build would be packed into the next image.
+{ findmnt -rno TARGET | grep -F "${WORK}/work/" || true; } | sort -r | xargs -r -I{} sudo umount -l {}
 sudo rm -rf --one-file-system "${WORK}/work" "${PROFILE}"
 mkdir -p "${WORK}"
 cp -a "${RELENG}" "${PROFILE}"
