@@ -34,6 +34,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The installer uses the Bibata cursor.
 - The repository is private; README links point to the ChoutesOS Discord server and choutes.com.
 - The live session starts without the Plasma desktop shell and without the splash screen, so only the installer is visible.
 - Image versions are year and month (`2026.11`) instead of the build date.
