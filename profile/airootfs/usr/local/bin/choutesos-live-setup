@@ -64,6 +64,40 @@ cat > "${config}/kwalletrc" <<'EOF'
 [Wallet]
 Enabled=false
 EOF
+# The live session never sleeps, dims, or turns the screen off by itself: an installation
+# must not stop because nobody touched the computer (Plasma power management, and the
+# system sleep states below).
+cat > "${config}/powerdevilrc" <<'EOF'
+[AC][Display]
+DimDisplayWhenIdle=false
+TurnOffDisplayWhenIdle=false
+
+[AC][SuspendAndShutdown]
+AutoSuspendAction=0
+LidAction=0
+
+[Battery][Display]
+DimDisplayWhenIdle=false
+TurnOffDisplayWhenIdle=false
+
+[Battery][SuspendAndShutdown]
+AutoSuspendAction=0
+LidAction=0
+
+[LowBattery][Display]
+DimDisplayWhenIdle=false
+TurnOffDisplayWhenIdle=false
+
+[LowBattery][SuspendAndShutdown]
+AutoSuspendAction=0
+LidAction=0
+EOF
+# Only in the running live system (/run): the installed system sleeps as usual.
+install -d /run/systemd/system
+for target in sleep suspend hibernate hybrid-sleep suspend-then-hibernate; do
+  ln -sfn /dev/null "/run/systemd/system/${target}.target"
+done
+timeout 30 systemctl daemon-reload || true
 cat > "${config}/kglobalaccelrc" <<'EOF'
 [General]
 useAllowList=true

@@ -205,8 +205,8 @@ Exec = /bin/sh -c "sed -i '/^VERSION_ID=/d' /usr/lib/os-release && echo VERSION_
 HOOK
 echo "==> Image version ${VERSION}"
 # An earlier test image of the same day has the same name; it is replaced.
-rm -f "${OUT}/choutesos-${VERSION}-x86_64.iso" "${OUT}/choutesos-${VERSION}-x86_64.iso.sha256" \
-      "${OUT}/choutesos-${VERSION}-x86_64.applications.lock"
+rm -f "${OUT}/choutesos-${VERSION}-stable-x86_64.iso" "${OUT}/choutesos-${VERSION}-stable-x86_64.iso.sha256" \
+      "${OUT}/choutesos-${VERSION}-stable-x86_64.applications.lock"
 
 echo "==> Building the ISO (${QUALITY} compression)"
 # Packages of the ChoutesOS repository are rebuilt with the same version; a cached copy of an
@@ -226,7 +226,7 @@ sudo chown -R "$(id -u):$(id -g)" "${OUT}"
 [[ -f "${mark}" ]] || die "mkarchiso did not use scripts/pacstrap-wrapper"
 
 echo "==> Checking the image version"
-iso_file="${OUT}/choutesos-${VERSION}-x86_64.iso"
+iso_file="${OUT}/choutesos-${VERSION}-stable-x86_64.iso"
 [[ -f "${iso_file}" ]] || die "the image is not named after its version: ${iso_file} is missing"
 
 echo "==> Verifying the Flatpak installation inside the image file system"

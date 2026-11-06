@@ -5,7 +5,10 @@
 set -u
 
 while true; do
-  /usr/local/bin/choutesos-install
+  # No sleep and no screen saver while the installer is open (with the settings of
+  # choutesos-live-setup).
+  systemd-inhibit --what=idle:sleep:handle-lid-switch --who=ChoutesOS --why="Installing ChoutesOS" \
+    /usr/local/bin/choutesos-install
   choice="$(kdialog --title "ChoutesOS" --icon choutesos --menu "The installer is closed. What would you like to do?" \
     install "Open the installer again" \
     reboot "Restart the computer" \

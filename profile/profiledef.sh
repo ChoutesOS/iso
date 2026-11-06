@@ -5,7 +5,8 @@ iso_name="choutesos"
 iso_label="CHOUTESOS_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
 iso_publisher="ChoutesOS <https://choutes.com>"
 iso_application="ChoutesOS Live and Installation Medium"
-iso_version="$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)"
+# The version and the channel: choutesos-2026.11.07-stable-x86_64.iso
+iso_version="$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)-stable"
 install_dir="arch"
 buildmodes=('iso')
 bootmodes=('bios.syslinux'

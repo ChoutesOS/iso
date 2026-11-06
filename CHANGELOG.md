@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### ChoutesOS 2026.11.07
+
+- Images are named with their channel: `choutesos-2026.11.07-stable-x86_64.iso`.
+- The live session never sleeps, dims, or turns the screen off while the installer runs.
+- README: the trademark notice of other projects is removed.
+
 ### Changed
 
 - The ChoutesOS App Store replaces Bazaar: Bazaar is no longer on the image.
