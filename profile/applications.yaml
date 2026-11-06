@@ -21,7 +21,6 @@ flatpak:
     - name: flathub
       url: https://dl.flathub.org/repo/flathub.flatpakrepo
   applications:
-    - {name: Bazaar, id: io.github.kolunmi.Bazaar, remote: flathub, branch: stable, mandatory: true, purpose: Application store}
     - {name: Faugus Launcher, id: io.github.Faugus.faugus-launcher, remote: flathub, branch: stable, mandatory: true, purpose: Game launcher}
     - {name: ProtonPlus, id: com.vysp3r.ProtonPlus, remote: flathub, branch: stable, mandatory: true, purpose: Proton and Wine version manager}
     - {name: Flatseal, id: com.github.tchx84.Flatseal, remote: flathub, branch: stable, mandatory: true, purpose: Flatpak permissions}

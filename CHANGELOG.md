@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The ChoutesOS App Store replaces Bazaar: Bazaar is no longer on the image.
+
 ## [2026.11.06] - 2026-11-06
 
 First release of ChoutesOS.
