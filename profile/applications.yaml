@@ -31,6 +31,7 @@ flatpak:
     - {name: Gwenview, id: org.kde.gwenview, remote: flathub, branch: stable, mandatory: true, purpose: Image viewer}
     - {name: Okular, id: org.kde.okular, remote: flathub, branch: stable, mandatory: true, purpose: Document viewer}
     - {name: KCalc, id: org.kde.kcalc, remote: flathub, branch: stable, mandatory: true, purpose: Calculator}
+    - {name: GNOME Boxes, id: org.gnome.Boxes, remote: flathub, branch: stable, mandatory: true, purpose: Virtual machines}
   extensions:
     # One branch for every freedesktop runtime version that the bundled applications use.
     - {name: MangoHud Vulkan layer, id: org.freedesktop.Platform.VulkanLayer.MangoHud, remote: flathub, branch: match-runtime, mandatory: true, purpose: Performance overlay for Flatpak games}
@@ -46,7 +47,6 @@ native:
     - {name: Konsole, package: konsole, source: arch, mandatory: true, reason: Terminal}
     - {name: Kate, package: kate, source: arch, mandatory: true, reason: Editor with administrator file editing}
     - {name: Ark, package: ark, source: arch, mandatory: true, reason: Archive integration in Dolphin}
-    - {name: KDE Partition Manager, package: partitionmanager, source: arch, mandatory: true, reason: Disk management}
     - {name: GNOME Disks, package: gnome-disk-utility, source: arch, mandatory: true, reason: Disk management (maintainer list)}
     - {name: Btrfs Assistant, package: btrfs-assistant, source: arch, mandatory: true, reason: Snapshots}
 
@@ -185,7 +185,6 @@ native:
       - ark
       - spectacle
       - kpipewire
-      - partitionmanager
       - kio-admin
       - ffmpegthumbs
       - kdegraphics-thumbnailers
