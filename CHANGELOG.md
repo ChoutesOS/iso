@@ -9,6 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - The ChoutesOS App Store replaces Bazaar: Bazaar is no longer on the image.
+- The image carries the ChoutesOS version through `choutesos-release` 2026.11.06 as well; the build still sets `VERSION_ID` to the build date of the image.
+- New installer slideshow with screenshots of ChoutesOS and of games played on it, a boot splash with a sheen of light, and the App Store in the background on the installed system.
 
 ## [2026.11.06] - 2026-11-06
 
