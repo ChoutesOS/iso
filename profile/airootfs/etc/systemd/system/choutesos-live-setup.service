@@ -1,5 +1,5 @@
 [Unit]
-Description=Choutes Project live session setup
+Description=ChoutesOS live session setup
 ConditionPathExists=/run/archiso
 After=local-fs.target
 Before=display-manager.service

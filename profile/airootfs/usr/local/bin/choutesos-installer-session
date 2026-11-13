@@ -1,13 +1,20 @@
 #!/usr/bin/bash
-# Started at login in the live session of the Choutes Project installation medium: the start
-# page (internet, partition editor, web browser), then the installer. When the installer is
-# closed without restarting, the start page opens again, so the screen is never empty.
+# Live session of the ChoutesOS installation medium: the installer opens full screen when
+# the session starts. When it is closed without restarting, a short menu offers to open
+# it again, restart, or shut down, so the computer never stays on an empty screen.
 set -u
-splash=""
+
 while true; do
-  /usr/local/bin/choutesos-start ${splash} || true
-  splash="--no-splash"
-  # No sleep and no screen saver while the installer is open.
-  systemd-inhibit --what=idle:sleep:handle-lid-switch --who="Choutes Project" --why="Installing Choutes Project" \
+  # No sleep and no screen saver while the installer is open (with the settings of
+  # choutesos-live-setup).
+  systemd-inhibit --what=idle:sleep:handle-lid-switch --who=ChoutesOS --why="Installing ChoutesOS" \
     /usr/local/bin/choutesos-install
+  choice="$(kdialog --title "ChoutesOS" --icon choutesos --menu "The installer is closed. What would you like to do?" \
+    install "Open the installer again" \
+    reboot "Restart the computer" \
+    poweroff "Shut down the computer")" || choice=install
+  case "${choice}" in
+    reboot) systemctl reboot; exit 0 ;;
+    poweroff) systemctl poweroff; exit 0 ;;
+  esac
 done

@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://choutes.com"><b>Website</b></a> &nbsp;&middot;&nbsp;
   <a href="https://discord.gg/nYdsKv7Fra"><b>Discord</b></a> &nbsp;&middot;&nbsp;
-  <a href="https://sociabuzz.com/choutesproject/tribe"><b>Donate</b></a>
+  <a href="https://sociabuzz.com/choutesos/donate"><b>Donate</b></a>
 </p>
 
 # choutesos-iso

@@ -1,4 +1,4 @@
-# Choutes Project application and package manifest.
+# ChoutesOS application and package manifest.
 #
 # This file is the single source for:
 #   - the package list of the image (generated packages.x86_64),
@@ -32,9 +32,6 @@ flatpak:
     - {name: Okular, id: org.kde.okular, remote: flathub, branch: stable, mandatory: true, purpose: Document viewer}
     - {name: KCalc, id: org.kde.kcalc, remote: flathub, branch: stable, mandatory: true, purpose: Calculator}
     - {name: GNOME Boxes, id: org.gnome.Boxes, remote: flathub, branch: stable, mandatory: true, purpose: Virtual machines}
-    - {name: ONLYOFFICE, id: org.onlyoffice.desktopeditors, remote: flathub, branch: stable, mandatory: true, purpose: Office documents}
-    - {name: qBittorrent, id: org.qbittorrent.qBittorrent, remote: flathub, branch: stable, mandatory: true, purpose: Torrent downloads}
-    - {name: Haruna, id: org.kde.haruna, remote: flathub, branch: stable, mandatory: true, purpose: Video player}
   extensions:
     # One branch for every freedesktop runtime version that the bundled applications use.
     - {name: MangoHud Vulkan layer, id: org.freedesktop.Platform.VulkanLayer.MangoHud, remote: flathub, branch: match-runtime, mandatory: true, purpose: Performance overlay for Flatpak games}
@@ -52,7 +49,6 @@ native:
     - {name: Ark, package: ark, source: arch, mandatory: true, reason: Archive integration in Dolphin}
     - {name: GNOME Disks, package: gnome-disk-utility, source: arch, mandatory: true, reason: Disk management (maintainer list)}
     - {name: Btrfs Assistant, package: btrfs-assistant, source: arch, mandatory: true, reason: Snapshots}
-    - {name: GParted, package: gparted, source: arch, mandatory: true, reason: Partition editor that runs as administrator}
 
   # AUR packages, built as a normal user before the image and served from the local
   # repository choutesos-local. Versions are pinned; scripts/build-aur.sh checks out the
@@ -179,13 +175,8 @@ native:
       - sddm-kcm
       - power-profiles-daemon
       - switcheroo-control
-      # The first start (choutesos-first-start) runs its window on X before the login screen.
-      - xorg-server
-      - xorg-xinit
-      - xorg-xrdb
-      - xorg-xsetroot
-      - gparted
-      - fwupd
+      # Creates the first account at the first start of the installed system (built by choutes-pkgs).
+      - plasma-setup
       - libnotify
     kde-applications:
       - dolphin
@@ -285,9 +276,5 @@ native:
       - choutesos-wallpapers
       - choutesos-plasma-theme
       - choutesos-settings
-      - choutesos-first-start
       - choutesos-calamares-config
-      - choutesos-store
-      - choutesos-driver-manager
-      - choutesos-cleaner
       - choutesos-welcome

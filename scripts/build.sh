@@ -256,13 +256,6 @@ for d in proc sys; do
   fi
 done
 sudo test ! -e "${mnt}/var/lib/choutesos-flatpak.tar.zst" || verify_status=1
-# The first start of Choutes Project creates the account; the older first start must not be there.
-for pkg in plasma-setup; do
-  if ls -d "${mnt}/var/lib/pacman/local/${pkg}"-[0-9]* >/dev/null 2>&1; then
-    echo "error: ${pkg} is in the image" >&2
-    verify_status=1
-  fi
-done
 if ! grep -x "VERSION_ID=${VERSION}" "${mnt}/usr/lib/os-release" >/dev/null; then
   echo "error: the installer would not show the version ${VERSION} (VERSION_ID missing in os-release)" >&2
   verify_status=1
