@@ -5,7 +5,7 @@
 #   - the AUR packages built before the image (scripts/build-aur.sh),
 #   - the Flatpak applications bundled in the image (scripts/prepare-flatpaks.sh),
 #   - the list the installer verifies on the installed system
-#     (/usr/share/choutesos/applications.json).
+#     (/usr/share/choutes/applications.json).
 # Exact Flatpak commits and runtimes of each build are recorded in applications.lock,
 # which is written next to the image.
 #
@@ -55,7 +55,7 @@ native:
     - {name: Btrfs Assistant, package: btrfs-assistant, source: arch, mandatory: true, reason: Snapshots}
 
   # AUR packages, built as a normal user before the image and served from the local
-  # repository choutesos-local. Versions are pinned; scripts/build-aur.sh checks out the
+  # repository choutes-local. Versions are pinned; scripts/build-aur.sh checks out the
   # AUR commit with exactly this version.
   aur:
     - {base: calamares, version: 3.4.2-2, packages: [calamares]}
@@ -275,12 +275,12 @@ native:
       - spice-vdagent
       - open-vm-tools
       - virtualbox-guest-utils
-    choutesos:
-      - choutesos-release
-      - choutesos-keyring
-      - choutesos-branding
-      - choutesos-wallpapers
-      - choutesos-plasma-theme
-      - choutesos-settings
-      - choutesos-calamares-config
-      - choutesos-welcome
+    choutes:
+      - choutes-release
+      - choutes-keyring
+      - choutes-branding
+      - choutes-wallpapers
+      - choutes-plasma-theme
+      - choutes-settings
+      - choutes-calamares-config
+      - choutes-welcome

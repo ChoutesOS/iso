@@ -19,13 +19,13 @@ fi
 passwd --delete "${user}"
 
 install -dm750 /etc/sudoers.d
-cat > /etc/sudoers.d/10-choutesos-live <<'EOF'
+cat > /etc/sudoers.d/10-choutes-live <<'EOF'
 %wheel ALL=(ALL:ALL) NOPASSWD: ALL
 EOF
-chmod 440 /etc/sudoers.d/10-choutesos-live
+chmod 440 /etc/sudoers.d/10-choutes-live
 
 install -dm755 /etc/polkit-1/rules.d
-cat > /etc/polkit-1/rules.d/49-choutesos-live.rules <<'EOF'
+cat > /etc/polkit-1/rules.d/49-choutes-live.rules <<'EOF'
 polkit.addRule(function(action, subject) {
     if (subject.isInGroup("wheel")) {
         return polkit.Result.YES;
@@ -144,12 +144,12 @@ maximizevertrule=2
 minimize=false
 minimizerule=2
 EOF
-cat > "${config}/autostart/choutesos-installer.desktop" <<'EOF'
+cat > "${config}/autostart/choutes-installer.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
 Name=Install Choutes Project
 Icon=media-optical
-Exec=/usr/local/bin/choutesos-installer-session
+Exec=/usr/local/bin/choutes-installer-session
 NoDisplay=true
 X-KDE-autostart-phase=2
 EOF

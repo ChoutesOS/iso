@@ -4,14 +4,14 @@
 # Usage: scripts/build.sh [--release]
 #
 # Environment:
-#   CHOUTESOS_PKG_REPO    Directory of the signed ChoutesOS repository (default: ../choutes-pkgs/out/x86_64)
-#   CHOUTESOS_LOCAL_REPO  Directory of the local repository with packages that are not in the
-#                         Arch repositories, named choutesos-local.db (default: ../localrepo/x86_64)
-#   CHOUTESOS_WORK        Work directory (default: ~/choutesos-work/iso-build)
-#   CHOUTESOS_UNSIGNED_TEST=1  Test image from packages built on this computer (not signed);
+#   CHOUTES_PKG_REPO    Directory of the signed Choutes Project repository (default: ../choutes-pkgs/out/x86_64)
+#   CHOUTES_LOCAL_REPO  Directory of the local repository with packages that are not in the
+#                         Arch repositories, named choutes-local.db (default: ../localrepo/x86_64)
+#   CHOUTES_WORK        Work directory (default: ~/choutes-work/iso-build)
+#   CHOUTES_UNSIGNED_TEST=1  Test image from packages built on this computer (not signed);
 #                         only the build accepts them, the image itself keeps checking signatures.
-#   CHOUTESOS_FLATPAK_ROOT  Root-owned directory that keeps the bundled Flatpak installation
-#                         between builds (default: /var/lib/choutesos-build/flatpak). It must
+#   CHOUTES_FLATPAK_ROOT  Root-owned directory that keeps the bundled Flatpak installation
+#                         between builds (default: /var/lib/choutes-build/flatpak). It must
 #                         not be inside a home directory: Flatpak applies the extra data of
 #                         some applications (for example Spotify) in a sandbox that cannot
 #                         enter private home directories.
@@ -23,9 +23,9 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PKG_REPO="${CHOUTESOS_PKG_REPO:-${ROOT}/../choutes-pkgs/out/x86_64}"
-LOCAL_REPO="${CHOUTESOS_LOCAL_REPO:-${ROOT}/../localrepo/x86_64}"
-WORK="${CHOUTESOS_WORK:-${HOME}/choutesos-work/iso-build}"
+PKG_REPO="${CHOUTES_PKG_REPO:-${ROOT}/../choutes-pkgs/out/x86_64}"
+LOCAL_REPO="${CHOUTES_LOCAL_REPO:-${ROOT}/../localrepo/x86_64}"
+WORK="${CHOUTES_WORK:-${HOME}/choutes-work/iso-build}"
 RELENG="/usr/share/archiso/configs/releng"
 # Default kernel of the image (prebuilt XanMod, x86-64-v2) and the LTS kernel for hardware
 # that does not start with it. The names are the pkgbase of the kernel packages.
@@ -49,10 +49,10 @@ for tool in flatpak ostree; do
 done
 python3 -c 'import yaml' 2>/dev/null || die "python-yaml is not installed (sudo pacman -S python-yaml)"
 MANIFEST="${ROOT}/profile/applications.yaml"
-FLATPAK_ROOT="${CHOUTESOS_FLATPAK_ROOT:-/var/lib/choutesos-build/flatpak}"
+FLATPAK_ROOT="${CHOUTES_FLATPAK_ROOT:-/var/lib/choutes-build/flatpak}"
 [[ -d "${RELENG}" ]] || die "archiso releng profile not found at ${RELENG}"
-[[ -f "${PKG_REPO}/choutesos.db" ]] || die "ChoutesOS repository not found: ${PKG_REPO}"
-[[ -f "${LOCAL_REPO}/choutesos-local.db" ]] || die "local repository not found: ${LOCAL_REPO}"
+[[ -f "${PKG_REPO}/choutes.db" ]] || die "Choutes Project repository not found: ${PKG_REPO}"
+[[ -f "${LOCAL_REPO}/choutes-local.db" ]] || die "local repository not found: ${LOCAL_REPO}"
 PKG_REPO="$(cd "${PKG_REPO}" && pwd)"
 LOCAL_REPO="$(cd "${LOCAL_REPO}" && pwd)"
 
@@ -63,7 +63,7 @@ sudo rm -rf --one-file-system "${WORK}/work" "${PROFILE}"
 mkdir -p "${WORK}"
 cp -a "${RELENG}" "${PROFILE}"
 
-# Remove the parts of the stock profile that ChoutesOS replaces.
+# Remove the parts of the stock profile that Choutes Project replaces.
 rm -rf "${PROFILE}/airootfs/etc/motd" \
        "${PROFILE}/airootfs/etc/systemd/network" \
        "${PROFILE}/airootfs/etc/ssh" \
@@ -79,18 +79,18 @@ find "${PROFILE}/airootfs/etc/systemd/system" \( -name 'systemd-networkd*' -o -n
 
 cp -a "${ROOT}/profile/airootfs/." "${PROFILE}/airootfs/"
 python3 "${ROOT}/scripts/manifest.py" "${MANIFEST}" packages > "${PROFILE}/packages.x86_64"
-install -Dm644 /dev/null "${PROFILE}/airootfs/usr/share/choutesos/applications.json"
-python3 "${ROOT}/scripts/manifest.py" "${MANIFEST}" json > "${PROFILE}/airootfs/usr/share/choutesos/applications.json"
+install -Dm644 /dev/null "${PROFILE}/airootfs/usr/share/choutes/applications.json"
+python3 "${ROOT}/scripts/manifest.py" "${MANIFEST}" json > "${PROFILE}/airootfs/usr/share/choutes/applications.json"
 cp "${ROOT}/profile/profiledef.sh" "${PROFILE}/profiledef.sh"
 cp "${ROOT}/profile/syslinux/splash.png" "${PROFILE}/syslinux/splash.png"
 siglevel=""
-[[ "${CHOUTESOS_UNSIGNED_TEST:-0}" == 1 ]] && siglevel="SigLevel = Optional TrustAll\n"
+[[ "${CHOUTES_UNSIGNED_TEST:-0}" == 1 ]] && siglevel="SigLevel = Optional TrustAll\n"
 sed -e "s|@LOCALREPO@|${LOCAL_REPO}|g" -e "s|@PKGREPO@|${PKG_REPO}|g" -e "s|@PKGSIGLEVEL@|${siglevel}|" \
   "${ROOT}/profile/pacman.conf" > "${PROFILE}/pacman.conf"
 grep -q '@' "${PROFILE}/pacman.conf" && die "placeholders left in ${PROFILE}/pacman.conf"
 # Downloaded packages stay in the work folder, not in the package cache of this computer
 # (mkarchiso uses the CacheDir of the profile when it is not the default one).
-CACHE="${CHOUTESOS_PKG_CACHE:-${WORK}/pkgcache}"
+CACHE="${CHOUTES_PKG_CACHE:-${WORK}/pkgcache}"
 mkdir -p "${CACHE}"
 sed -i "/^\[options\]/a CacheDir = ${CACHE}/" "${PROFILE}/pacman.conf"
 grep -q "^CacheDir = ${CACHE}/" "${PROFILE}/pacman.conf" || die "could not set the package cache"
@@ -105,12 +105,12 @@ entry="${PROFILE}/efiboot/loader/entries/01-archiso-linux.conf"
 grep -q "vmlinuz-${KERNEL}" "${entry}" || die "could not set the kernel in ${entry}"
 sed -e "s#vmlinuz-${KERNEL}#vmlinuz-${KERNEL_LTS}#; s#initramfs-${KERNEL}\.img#initramfs-${KERNEL_LTS}.img#" \
     -e 's/^title .*/title    Choutes Project, LTS kernel (%ARCH%, UEFI)/' \
-    -e 's/^sort-key .*/sort-key 01a/' "${entry}" > "${PROFILE}/efiboot/loader/entries/01a-choutesos-lts.conf"
+    -e 's/^sort-key .*/sort-key 01a/' "${entry}" > "${PROFILE}/efiboot/loader/entries/01a-choutes-lts.conf"
 sys="${PROFILE}/syslinux/archiso_sys-linux.cfg"
 grep -q "vmlinuz-${KERNEL}" "${sys}" || die "could not set the kernel in ${sys}"
 cat >> "${sys}" <<MENU
 
-LABEL choutesoslts
+LABEL choutes-lts
 TEXT HELP
 Start Choutes Project with the LTS kernel, for computers that do not start with the default kernel.
 ENDTEXT
@@ -124,12 +124,12 @@ MENU
 # session with their normal driver. The desktop then uses a basic display driver.
 sed -e 's/^title .*/title    Choutes Project, safe graphics (%ARCH%, UEFI)/' \
     -e 's/^sort-key .*/sort-key 01b/' -e '/^options / s/$/ nomodeset/' \
-    "${entry}" > "${PROFILE}/efiboot/loader/entries/01b-choutesos-safe-graphics.conf"
-grep -q 'nomodeset' "${PROFILE}/efiboot/loader/entries/01b-choutesos-safe-graphics.conf" \
+    "${entry}" > "${PROFILE}/efiboot/loader/entries/01b-choutes-safe-graphics.conf"
+grep -q 'nomodeset' "${PROFILE}/efiboot/loader/entries/01b-choutes-safe-graphics.conf" \
   || die "could not create the safe graphics boot entry"
 cat >> "${sys}" <<MENU
 
-LABEL choutesossafe
+LABEL choutes-safe
 TEXT HELP
 Start Choutes Project with basic graphics, for graphics cards that do not show the installer.
 ENDTEXT
@@ -187,10 +187,10 @@ sudo bash "${ROOT}/scripts/prepare-flatpaks.sh" "${MANIFEST}" "${FLATPAK_ROOT}" 
 # checksums of the OSTree objects. The installation is therefore stored as an archive that
 # keeps them, and a pacman hook in the profile unpacks it inside the image.
 sudo mkdir -p "${PROFILE}/airootfs/var/lib"
-sudo tar --create --file "${PROFILE}/airootfs/var/lib/choutesos-flatpak.tar.zst" \
+sudo tar --create --file "${PROFILE}/airootfs/var/lib/choutes-flatpak.tar.zst" \
   --use-compress-program 'zstd -T0 -3' --xattrs --acls --numeric-owner \
   -C "${FLATPAK_ROOT}/var/lib" flatpak
-sudo install -Dm644 "${lock}" "${PROFILE}/airootfs/usr/share/choutesos/applications.lock"
+sudo install -Dm644 "${lock}" "${PROFILE}/airootfs/usr/share/choutes/applications.lock"
 
 # The image version is the build date (YYYY.MM.DD). mkarchiso names the image after it and
 # adds IMAGE_VERSION to os-release; the installer shows VERSION_ID, which this hook adds
@@ -199,14 +199,14 @@ sudo install -Dm644 "${lock}" "${PROFILE}/airootfs/usr/share/choutesos/applicati
 SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(date +%s)}"
 VERSION="$(date --date="@${SOURCE_DATE_EPOCH}" +%Y.%m.%d)"
 sudo install -d "${PROFILE}/airootfs/etc/pacman.d/hooks"
-sudo tee "${PROFILE}/airootfs/etc/pacman.d/hooks/zz-choutesos-image-version.hook" >/dev/null <<HOOK
+sudo tee "${PROFILE}/airootfs/etc/pacman.d/hooks/zz-choutes-image-version.hook" >/dev/null <<HOOK
 # remove from airootfs!
 # Adds the version of this image to os-release, for the installer.
 
 [Trigger]
 Operation = Install
 Type = Package
-Target = choutesos-release
+Target = choutes-release
 
 [Action]
 Description = Adding the image version ${VERSION} to os-release...
@@ -220,9 +220,9 @@ rm -f "${OUT}/choutes-project-${VERSION}-stable-x86_64.iso" "${OUT}/choutes-proj
       "${OUT}/choutes-project-${VERSION}-stable-x86_64.applications.lock"
 
 echo "==> Building the ISO (${QUALITY} compression)"
-# Packages of the ChoutesOS repository are rebuilt with the same version; a cached copy of an
+# Packages of the Choutes Project repository are rebuilt with the same version; a cached copy of an
 # earlier build would fail the checksum check. Remove the cached copy of every one of them.
-sudo rm -f "${CACHE}"/choutesos-*.pkg.tar.zst*
+sudo rm -f "${CACHE}"/choutes-*.pkg.tar.zst*
 for pkg in "${PKG_REPO}"/*.pkg.tar.zst; do
   sudo rm -f "${CACHE}/${pkg##*/}" "${CACHE}/${pkg##*/}.sig"
 done
@@ -231,8 +231,8 @@ done
 # contains the /proc of this computer.
 mark="${WORK}/pacstrap-wrapper.used"
 sudo rm -f "${mark}"
-sudo env PATH="${ROOT}/scripts/pacstrap-wrapper:${PATH}" CHOUTESOS_PACSTRAP_MARK="${mark}" \
-  SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" CHOUTESOS_ISO_QUALITY="${QUALITY}" mkarchiso -v -w "${WORK}/work" -o "${OUT}" "${PROFILE}"
+sudo env PATH="${ROOT}/scripts/pacstrap-wrapper:${PATH}" CHOUTES_PACSTRAP_MARK="${mark}" \
+  SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" CHOUTES_ISO_QUALITY="${QUALITY}" mkarchiso -v -w "${WORK}/work" -o "${OUT}" "${PROFILE}"
 sudo chown -R "$(id -u):$(id -g)" "${OUT}"
 [[ -f "${mark}" ]] || die "mkarchiso did not use scripts/pacstrap-wrapper"
 
@@ -253,12 +253,12 @@ for d in proc sys; do
     die "the image contains files of the build computer; it was deleted"
   fi
 done
-sudo test ! -e "${mnt}/var/lib/choutesos-flatpak.tar.zst" || verify_status=1
+sudo test ! -e "${mnt}/var/lib/choutes-flatpak.tar.zst" || verify_status=1
 if ! grep -x "VERSION_ID=${VERSION}" "${mnt}/usr/lib/os-release" >/dev/null; then
   echo "error: the installer would not show the version ${VERSION} (VERSION_ID missing in os-release)" >&2
   verify_status=1
 fi
-sudo test ! -e "${mnt}/etc/pacman.d/hooks/zz-choutesos-image-version.hook" \
+sudo test ! -e "${mnt}/etc/pacman.d/hooks/zz-choutes-image-version.hook" \
   || { echo "error: the image version hook was left in the image" >&2; verify_status=1; }
 if [[ "${QUALITY}" == release ]]; then
   # Full check of every object; slow on an xz image, so only for release images.

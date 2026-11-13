@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prepares the Flatpak system installation that is bundled in the ChoutesOS image.
+# Prepares the Flatpak system installation that is bundled in the Choutes Project image.
 #
 # Usage (as root): scripts/prepare-flatpaks.sh MANIFEST ROOT LOCKFILE
 #
@@ -99,7 +99,7 @@ rm -rf "${FLATPAK_SYSTEM_DIR}/repo/tmp/"* "${FLATPAK_SYSTEM_DIR}/.removed"
 
 echo "==> Lock file: ${LOCK}"
 {
-  echo "# ChoutesOS bundled Flatpak installation, $(date -u +%Y-%m-%dT%H:%MZ)"
+  echo "# Choutes Project bundled Flatpak installation, $(date -u +%Y-%m-%dT%H:%MZ)"
   echo "# ref | origin | commit | installed size"
   fp list --all --columns=ref,origin,active,size | sed 's/\t/ | /g'
 } > "${LOCK}"

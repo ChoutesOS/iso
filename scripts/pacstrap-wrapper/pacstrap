@@ -15,7 +15,7 @@ if [[ -z "${target}" ]]; then
   for a in "${args[@]}"; do [[ -d "${a}" ]] && { target="${a}"; break; }; done
 fi
 
-[[ -n "${CHOUTESOS_PACSTRAP_MARK:-}" ]] && touch "${CHOUTESOS_PACSTRAP_MARK}"
+[[ -n "${CHOUTES_PACSTRAP_MARK:-}" ]] && touch "${CHOUTES_PACSTRAP_MARK}"
 /usr/bin/pacstrap "$@"
 status=$?
 
@@ -31,7 +31,7 @@ left() {
 pids="$(left)"
 if [[ -n "${pids}" ]]; then
   for pid in ${pids}; do
-    echo "choutesos: stopping a program left running in the new root: PID ${pid} $(tr '\0' ' ' < "/proc/${pid}/cmdline" 2>/dev/null)" >&2
+    echo "choutes: stopping a program left running in the new root: PID ${pid} $(tr '\0' ' ' < "/proc/${pid}/cmdline" 2>/dev/null)" >&2
   done
   kill -TERM ${pids} 2>/dev/null
   sleep 3
@@ -41,8 +41,8 @@ fi
 mounts="$(findmnt -rno TARGET | grep -F -e "${root}/" | sort -r)"
 if [[ -n "${mounts}" ]]; then
   while read -r m; do
-    echo "choutesos: removing a mount left in the new root: ${m}" >&2
-    umount -l "${m}" || { echo "choutesos: could not unmount ${m}" >&2; exit 1; }
+    echo "choutes: removing a mount left in the new root: ${m}" >&2
+    umount -l "${m}" || { echo "choutes: could not unmount ${m}" >&2; exit 1; }
   done <<<"${mounts}"
 fi
 exit "${status}"

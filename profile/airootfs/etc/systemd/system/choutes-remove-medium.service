@@ -7,7 +7,7 @@ Before=systemd-reboot.service final.target
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/choutesos-remove-medium
+ExecStart=/usr/local/bin/choutes-remove-medium
 TimeoutStartSec=20min
 
 [Install]

@@ -7,7 +7,7 @@ Before=display-manager.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/local/bin/choutesos-live-setup
+ExecStart=/usr/local/bin/choutes-live-setup
 
 [Install]
 WantedBy=multi-user.target

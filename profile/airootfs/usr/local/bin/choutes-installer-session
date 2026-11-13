@@ -5,7 +5,7 @@
 set -u
 # The tools of the installation medium, asked for by the installer (it runs as root and
 # writes "launch=TOOL-ID" into its settings file): they are opened here, as the live user.
-SHARED=/run/choutesos-installer.conf
+SHARED=/run/choutes-installer.conf
 watch_tools() {
   local last request
   last="$(sed -n 's/^launch=//p' "${SHARED}" 2>/dev/null | head -n 1)"
@@ -23,10 +23,10 @@ watch_tools &
 
 while true; do
   # No sleep and no screen saver while the installer is open (with the settings of
-  # choutesos-live-setup).
+  # choutes-live-setup).
   systemd-inhibit --what=idle:sleep:handle-lid-switch --who="Choutes Project" --why="Installing Choutes Project" \
-    /usr/local/bin/choutesos-install
-  choice="$(kdialog --title "Choutes Project" --icon choutesos --menu "The installer is closed. What would you like to do?" \
+    /usr/local/bin/choutes-install
+  choice="$(kdialog --title "Choutes Project" --icon choutes --menu "The installer is closed. What would you like to do?" \
     install "Open the installer again" \
     reboot "Restart the computer" \
     poweroff "Shut down the computer")" || choice=install

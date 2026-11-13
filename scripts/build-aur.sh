@@ -5,16 +5,16 @@
 # Usage: scripts/build-aur.sh [MANIFEST]
 #
 # Environment:
-#   CHOUTESOS_LOCAL_REPO  Local repository directory (default: ~/choutesos-work/localrepo/x86_64)
-#   CHOUTESOS_AUR_DIR     Directory of the AUR checkouts (default: ~/choutesos-work/parked-aur)
+#   CHOUTES_LOCAL_REPO  Local repository directory (default: ~/choutes-work/localrepo/x86_64)
+#   CHOUTES_AUR_DIR     Directory of the AUR checkouts (default: ~/choutes-work/parked-aur)
 set -euo pipefail
 
 die() { echo "error: $*" >&2; exit 1; }
 (( EUID != 0 )) || die "do not run AUR builds as root"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MANIFEST="${1:-${ROOT}/profile/applications.yaml}"
-REPO="${CHOUTESOS_LOCAL_REPO:-${HOME}/choutesos-work/localrepo/x86_64}"
-AUR="${CHOUTESOS_AUR_DIR:-${HOME}/choutesos-work/parked-aur}"
+REPO="${CHOUTES_LOCAL_REPO:-${HOME}/choutes-work/localrepo/x86_64}"
+AUR="${CHOUTES_AUR_DIR:-${HOME}/choutes-work/parked-aur}"
 LOCK="${REPO}/aur.lock"
 mkdir -p "${REPO}" "${AUR}"
 
@@ -62,7 +62,7 @@ while read -r base version pkgs; do
 done < <(python3 "${ROOT}/scripts/manifest.py" "${MANIFEST}" aur)
 
 if (( ${#added[@]} )); then
-  repo-add -n -R "${REPO}/choutesos-local.db.tar.zst" "${added[@]}"
+  repo-add -n -R "${REPO}/choutes-local.db.tar.zst" "${added[@]}"
 fi
 echo "==> Local repository"
 ls "${REPO}"

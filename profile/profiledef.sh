@@ -13,7 +13,7 @@ bootmodes=('bios.syslinux'
            'uefi.systemd-boot')
 pacman_conf="pacman.conf"
 airootfs_image_type="squashfs"
-if [[ "${CHOUTESOS_ISO_QUALITY:-fast}" == "release" ]]; then
+if [[ "${CHOUTES_ISO_QUALITY:-fast}" == "release" ]]; then
   airootfs_image_tool_options=('-comp' 'xz' '-Xbcj' 'x86' '-b' '1M' '-Xdict-size' '1M')
 else
   airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '12' '-b' '1M')
@@ -22,8 +22,8 @@ file_permissions=(
   ["/etc/shadow"]="0:0:400"
   ["/root"]="0:0:750"
   ["/root/.gnupg"]="0:0:700"
-  ["/usr/local/bin/choutesos-live-setup"]="0:0:755"
-  ["/usr/local/bin/choutesos-install"]="0:0:755"
-  ["/usr/local/bin/choutesos-installer-session"]="0:0:755"
-  ["/usr/local/bin/choutesos-remove-medium"]="0:0:755"
+  ["/usr/local/bin/choutes-live-setup"]="0:0:755"
+  ["/usr/local/bin/choutes-install"]="0:0:755"
+  ["/usr/local/bin/choutes-installer-session"]="0:0:755"
+  ["/usr/local/bin/choutes-remove-medium"]="0:0:755"
 )
