@@ -1,4 +1,4 @@
-# ChoutesOS application and package manifest.
+# Choutes Project application and package manifest.
 #
 # This file is the single source for:
 #   - the package list of the image (generated packages.x86_64),
@@ -29,6 +29,9 @@ flatpak:
     - {name: Spotify, id: com.spotify.Client, remote: flathub, branch: stable, mandatory: true, purpose: Music streaming}
     - {name: ZapZap, id: com.rtosta.zapzap, remote: flathub, branch: stable, mandatory: true, purpose: WhatsApp client}
     - {name: Gwenview, id: org.kde.gwenview, remote: flathub, branch: stable, mandatory: true, purpose: Image viewer}
+    - {name: ONLYOFFICE, id: org.onlyoffice.desktopeditors, remote: flathub, branch: stable, mandatory: true, purpose: Office suite}
+    - {name: qBittorrent, id: org.qbittorrent.qBittorrent, remote: flathub, branch: stable, mandatory: true, purpose: Torrent client}
+    - {name: Haruna, id: org.kde.haruna, remote: flathub, branch: stable, mandatory: true, purpose: Video player}
     - {name: Okular, id: org.kde.okular, remote: flathub, branch: stable, mandatory: true, purpose: Document viewer}
     - {name: KCalc, id: org.kde.kcalc, remote: flathub, branch: stable, mandatory: true, purpose: Calculator}
     - {name: GNOME Boxes, id: org.gnome.Boxes, remote: flathub, branch: stable, mandatory: true, purpose: Virtual machines}
@@ -48,6 +51,7 @@ native:
     - {name: Kate, package: kate, source: arch, mandatory: true, reason: Editor with administrator file editing}
     - {name: Ark, package: ark, source: arch, mandatory: true, reason: Archive integration in Dolphin}
     - {name: GNOME Disks, package: gnome-disk-utility, source: arch, mandatory: true, reason: Disk management (maintainer list)}
+    - {name: GParted, package: gparted, source: arch, mandatory: true, reason: Partition editor (maintainer list)}
     - {name: Btrfs Assistant, package: btrfs-assistant, source: arch, mandatory: true, reason: Snapshots}
 
   # AUR packages, built as a normal user before the image and served from the local
@@ -130,6 +134,7 @@ native:
       - unp
       - libarchive
       - gnome-disk-utility
+      - gparted
     installation:
       - arch-install-scripts
       - parted

@@ -43,7 +43,7 @@ EOF
 
 # The session shows only the installer. Plasma's desktop shell (panel, desktop, and
 # notifications) is not started, and there is no splash screen, so the screen stays black
-# until the installer opens full screen. No screen locking or wallet prompts, only zoom
+# until the installer opens. No screen locking or wallet prompts, only zoom
 # shortcuts, and the installer starts at login.
 home="/home/${user}"
 config="${home}/.config"
@@ -108,7 +108,7 @@ EOF
 cat > "${config}/autostart/choutesos-installer.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
-Name=Install ChoutesOS
+Name=Install Choutes Project
 Icon=media-optical
 Exec=/usr/local/bin/choutesos-installer-session
 NoDisplay=true

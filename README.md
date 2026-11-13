@@ -58,7 +58,7 @@ The forms with `--disk` create a 40 GiB virtual disk for testing the installer; 
 
 ## Live session and first start
 
-The installation medium starts directly into the installer, full screen; the Plasma desktop shell (panel and desktop) is not started. The installer's Network page offers to install offline or to connect to Wi-Fi or a network cable first. When the installer is closed without restarting, a menu offers to open it again, restart, or shut down. Before the computer restarts, the boot splash asks to remove the installation medium. No account is created during installation: at the first start of the installed system, Plasma Setup asks for the language, keyboard, time zone, network, and computer name, and creates the first account.
+The installation medium starts directly into the installer; the Plasma desktop shell (panel and desktop) is not started. The installer's Network page offers to install offline or to connect to Wi-Fi or a network cable first. When the installer is closed without restarting, a menu offers to open it again, restart, or shut down. Before the computer restarts, the boot splash asks to remove the installation medium. No account is created during installation: at the first start of the installed system, Plasma Setup asks for the language, keyboard, time zone, network, and computer name, and creates the first account.
 
 ## Version
 

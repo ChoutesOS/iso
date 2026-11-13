@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Choutes Project 2026.11.13
+
+- Images are named `choutes-project-YYYY.MM.DD-stable-x86_64.iso`; the boot menu shows Choutes Project.
+- New applications: ONLYOFFICE, qBittorrent, and Haruna (Flathub), and GParted.
+- The live system is named `choutes-project`; the installer launcher is Install Choutes Project.
+
 ### ChoutesOS 2026.11.07
 
 - Images are named with their channel: `choutesos-2026.11.07-stable-x86_64.iso`.
@@ -41,7 +47,7 @@ First release of ChoutesOS.
 - `profile/applications.yaml`: one manifest for the native packages, the AUR packages, and the Flatpak applications; the package list of the image is generated from it.
 - Bundled Flatpak applications: a complete Flatpak system installation with all runtimes and extensions is prepared during the build and stored in the image, so installation works without internet. `applications.lock` records the exact commits.
 - `scripts/build-aur.sh` builds the pinned AUR packages (including Vesktop, paru, and the Bibata cursor) before the image.
-- The live session shows only the installer, full screen, as soon as the computer starts: no panel, a plain background, and no desktop menu; when it is closed, a menu offers to open it again, restart, or shut down. The internet connection is chosen inside the installer.
+- The live session shows only the installer as soon as the computer starts: no panel, a plain background, and no desktop menu; when it is closed, a menu offers to open it again, restart, or shut down. The internet connection is chosen inside the installer.
 - `plasma-setup`, which creates the first account at the first start of the installed system.
 - `choutesos-welcome`: the Welcome to ChoutesOS window after the first login, and Drivers & Hardware.
 - Prism Launcher (Flatpak) for Minecraft.
