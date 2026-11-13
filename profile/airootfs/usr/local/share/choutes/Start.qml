@@ -18,7 +18,7 @@ ApplicationWindow {
     readonly property color panel: "#1C1929"
     readonly property color raised: "#232030"
     readonly property color hover: "#2E2A3D"
-    readonly property color selected: "#2B2342"
+    readonly property color chosen: "#2B2342"
     readonly property color line: "#3A3354"
     readonly property color lineSoft: "#2A2440"
     readonly property color accent: "#9660F8"
@@ -155,7 +155,7 @@ ApplicationWindow {
         implicitHeight: 34
         radius: 6
         opacity: enabled ? 1 : 0.45
-        color: nbArea.pressed ? "#3A2A66" : (nbArea.containsMouse ? win.hover : (primary ? win.selected : win.raised))
+        color: nbArea.pressed ? "#3A2A66" : (nbArea.containsMouse ? win.hover : (primary ? win.chosen : win.raised))
         border.width: 1
         border.color: primary || nbArea.containsMouse ? win.accent : "#3E3954"
         Behavior on color { ColorAnimation { duration: 100 } }
@@ -193,7 +193,7 @@ ApplicationWindow {
                     implicitHeight: 74
                     radius: 8
                     readonly property bool current: win.choice === index
-                    color: current ? win.selected : (optArea.containsMouse ? win.hover : "transparent")
+                    color: current ? win.chosen : (optArea.containsMouse ? win.hover : "transparent")
                     border.width: 1
                     border.color: current ? win.accent : "transparent"
                     Behavior on color { ColorAnimation { duration: 100 } }
@@ -298,7 +298,7 @@ ApplicationWindow {
                 model: [{ label: "Restart", action: "reboot" }, { label: "Shut Down", action: "poweroff" }]
                 delegate: Rectangle {
                     width: powerCol.width; height: 34; radius: 6
-                    color: pmArea.containsMouse ? win.selected : "transparent"
+                    color: pmArea.containsMouse ? win.chosen : "transparent"
                     Label { anchors.verticalCenter: parent.verticalCenter; x: 12; text: modelData.label; color: win.text }
                     MouseArea { id: pmArea; anchors.fill: parent; hoverEnabled: true; onClicked: backend.power(modelData.action) }
                 }
