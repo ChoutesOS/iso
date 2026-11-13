@@ -6,6 +6,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 
 QML = os.environ.get("CHOUTES_NETWORK_QML") or "/usr/local/share/choutes/Network.qml"
 
@@ -111,44 +112,25 @@ def adapters_without_driver():
 
 
 def main():
-    from PySide6.QtCore import QObject, QThread, QTimer, Signal, Slot
+    from PySide6.QtCore import QObject, QTimer, Signal, Slot
     from PySide6.QtGui import QGuiApplication
     from PySide6.QtQml import QQmlApplicationEngine
     from PySide6.QtQuickControls2 import QQuickStyle
-
-    class Worker(QThread):
-        done = Signal(str, "QVariant")
-
-        def __init__(self, job, *args):
-            super().__init__()
-            self.job, self.args = job, args
-
-        def run(self):
-            if self.job == "scan":
-                self.done.emit("scan", networks(*self.args))
-            elif self.job == "connect":
-                self.done.emit("connect", connect(*self.args))
 
     class Backend(QObject):
         scanned = Signal("QVariantList")
         connected = Signal(str)
 
-        def __init__(self):
-            super().__init__()
-            self.workers = []
-
         def _start(self, job, *args):
-            w = Worker(job, *args)
-            w.done.connect(self._done)
-            w.finished.connect(lambda: self.workers.remove(w) if w in self.workers else None)
-            self.workers.append(w)
-            w.start()
-
-        def _done(self, job, value):
-            if job == "scan":
-                self.scanned.emit(value)
-            else:
-                self.connected.emit(value)
+            # A background thread that never keeps the window open: when the user continues
+            # during a search, the program ends at once (daemon thread). The signal reaches the
+            # window in its own thread (queued connection).
+            def work():
+                if job == "scan":
+                    self.scanned.emit(networks(*args))
+                else:
+                    self.connected.emit(connect(*args))
+            threading.Thread(target=work, daemon=True).start()
 
         @Slot(bool)
         def scan(self, rescan):
@@ -179,6 +161,7 @@ def main():
     engine.load(QML)
     if not engine.rootObjects():
         return 1
+    app.aboutToQuit.connect(lambda: os._exit(0))   # no wait for a search that is still running
     if os.environ.get("CHOUTES_NETWORK_SMOKE") == "1":   # opens and closes (for checks)
         QTimer.singleShot(3000, app.quit)
     return app.exec()
