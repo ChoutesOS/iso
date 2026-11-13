@@ -192,14 +192,12 @@ sudo tar --create --file "${PROFILE}/airootfs/var/lib/choutesos-flatpak.tar.zst"
   -C "${FLATPAK_ROOT}/var/lib" flatpak
 sudo install -Dm644 "${lock}" "${PROFILE}/airootfs/usr/share/choutesos/applications.lock"
 
-# The version of the image comes from profile/version (5.0, 5.1, …), the same version as
-# choutesos-release. The installer shows VERSION_ID, which this hook writes while the image is
-# built (the hook is removed from the image afterwards). SOURCE_DATE_EPOCH may be given to
-# build an image again with the same dates.
+# The image version is the build date (YYYY.MM.DD). mkarchiso names the image after it and
+# adds IMAGE_VERSION to os-release; the installer shows VERSION_ID, which this hook adds
+# while the image is built (the hook is removed from the image afterwards).
+# SOURCE_DATE_EPOCH may be given to build an image of a release again with its version.
 SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(date +%s)}"
-VERSION="$(tr -d '[:space:]' < "${ROOT}/profile/version")"
-[[ "${VERSION}" =~ ^[0-9]+\.[0-9]+$ ]] || die "profile/version must be a version like 5.0, not '${VERSION}'"
-export CHOUTESOS_IMAGE_VERSION="${VERSION}"
+VERSION="$(date --date="@${SOURCE_DATE_EPOCH}" +%Y.%m.%d)"
 sudo install -d "${PROFILE}/airootfs/etc/pacman.d/hooks"
 sudo tee "${PROFILE}/airootfs/etc/pacman.d/hooks/zz-choutesos-image-version.hook" >/dev/null <<HOOK
 # remove from airootfs!
@@ -218,8 +216,8 @@ Exec = /bin/sh -c "sed -i '/^VERSION_ID=/d' /usr/lib/os-release && echo VERSION_
 HOOK
 echo "==> Image version ${VERSION}"
 # An earlier test image of the same day has the same name; it is replaced.
-rm -f "${OUT}/choutes-project-${VERSION}-x86_64.iso" "${OUT}/choutes-project-${VERSION}-x86_64.iso.sha256" \
-      "${OUT}/choutes-project-${VERSION}-x86_64.applications.lock"
+rm -f "${OUT}/choutesos-${VERSION}-stable-x86_64.iso" "${OUT}/choutesos-${VERSION}-stable-x86_64.iso.sha256" \
+      "${OUT}/choutesos-${VERSION}-stable-x86_64.applications.lock"
 
 echo "==> Building the ISO (${QUALITY} compression)"
 # Packages of the ChoutesOS repository are rebuilt with the same version; a cached copy of an
@@ -234,12 +232,12 @@ done
 mark="${WORK}/pacstrap-wrapper.used"
 sudo rm -f "${mark}"
 sudo env PATH="${ROOT}/scripts/pacstrap-wrapper:${PATH}" CHOUTESOS_PACSTRAP_MARK="${mark}" \
-  SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" CHOUTESOS_ISO_QUALITY="${QUALITY}" CHOUTESOS_IMAGE_VERSION="${VERSION}" mkarchiso -v -w "${WORK}/work" -o "${OUT}" "${PROFILE}"
+  SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" CHOUTESOS_ISO_QUALITY="${QUALITY}" mkarchiso -v -w "${WORK}/work" -o "${OUT}" "${PROFILE}"
 sudo chown -R "$(id -u):$(id -g)" "${OUT}"
 [[ -f "${mark}" ]] || die "mkarchiso did not use scripts/pacstrap-wrapper"
 
 echo "==> Checking the image version"
-iso_file="${OUT}/choutes-project-${VERSION}-x86_64.iso"
+iso_file="${OUT}/choutesos-${VERSION}-stable-x86_64.iso"
 [[ -f "${iso_file}" ]] || die "the image is not named after its version: ${iso_file} is missing"
 
 echo "==> Verifying the Flatpak installation inside the image file system"
