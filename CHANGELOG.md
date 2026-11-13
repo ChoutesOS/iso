@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Choutes Project 2026.11.13
 
+- fwupd for firmware updates and the Firmware Security page of Info Center.
+- The live session opens the browser and GParted when the installer asks for them.
 - Images are named `choutes-project-YYYY.MM.DD-stable-x86_64.iso`; the boot menu shows Choutes Project.
 - New applications: ONLYOFFICE, qBittorrent, and Haruna (Flathub), and GParted.
 - The live system is named `choutes-project`; the installer launcher is Install Choutes Project.

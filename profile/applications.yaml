@@ -51,7 +51,7 @@ native:
     - {name: Kate, package: kate, source: arch, mandatory: true, reason: Editor with administrator file editing}
     - {name: Ark, package: ark, source: arch, mandatory: true, reason: Archive integration in Dolphin}
     - {name: GNOME Disks, package: gnome-disk-utility, source: arch, mandatory: true, reason: Disk management (maintainer list)}
-    - {name: GParted, package: gparted, source: arch, mandatory: true, reason: Partition editor (maintainer list)}
+    - {name: GParted, package: gparted, source: arch, mandatory: true, reason: Partition editor of the installation medium (removed from the installed system)}
     - {name: Btrfs Assistant, package: btrfs-assistant, source: arch, mandatory: true, reason: Snapshots}
 
   # AUR packages, built as a normal user before the image and served from the local
@@ -179,6 +179,7 @@ native:
       - sddm
       - sddm-kcm
       - power-profiles-daemon
+      - fwupd
       - switcheroo-control
       # Creates the first account at the first start of the installed system (built by choutes-pkgs).
       - plasma-setup

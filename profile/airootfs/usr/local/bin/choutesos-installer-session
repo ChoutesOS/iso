@@ -3,6 +3,23 @@
 # the session starts. When it is closed without restarting, a short menu offers to open
 # it again, restart, or shut down, so the computer never stays on an empty screen.
 set -u
+# The tools of the installation medium, asked for by the installer (it runs as root and
+# writes "launch=TOOL-ID" into its settings file): they are opened here, as the live user.
+SHARED=/run/choutesos-installer.conf
+watch_tools() {
+  local last request
+  last="$(sed -n 's/^launch=//p' "${SHARED}" 2>/dev/null | head -n 1)"
+  while sleep 0.5; do
+    request="$(sed -n 's/^launch=//p' "${SHARED}" 2>/dev/null | head -n 1)"
+    [[ -n "${request}" && "${request}" != "${last}" ]] || continue
+    last="${request}"
+    case "${request%%-*}" in
+      browser) setsid -f helium-browser --new-window https://www.youtube.com >/dev/null 2>&1 ;;
+      gparted) setsid -f gparted >/dev/null 2>&1 ;;
+    esac
+  done
+}
+watch_tools &
 
 while true; do
   # No sleep and no screen saver while the installer is open (with the settings of
