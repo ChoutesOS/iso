@@ -1,20 +1,8 @@
 #!/usr/bin/bash
-# Session of the Choutes Project installation medium (started by the login screen): a window
-# manager without menus, hot corners, or other desktops, and the start screen, which opens the
-# installer, the partition editor, or the web browser. When the installer is closed without
-# restarting, the start screen opens again, so the computer never stays on an empty screen.
+# Started at login in the live session of the Choutes Project installation medium: the start
+# page (internet, partition editor, web browser), then the installer. When the installer is
+# closed without restarting, the start page opens again, so the screen is never empty.
 set -u
-export XDG_CURRENT_DESKTOP=LXQt
-export QT_QPA_PLATFORMTHEME=lxqt
-export XCURSOR_THEME=Bibata-Modern-Classic
-export XCURSOR_SIZE=24
-# The same cursor for every program, also for the installer that runs as root.
-printf 'Xcursor.theme: Bibata-Modern-Classic\nXcursor.size: 24\n' | xrdb -merge 2>/dev/null || true
-xsetroot -cursor_name left_ptr -solid '#100E18' 2>/dev/null || true
-openbox --config-file /etc/choutes/installer-openbox.xml &
-picom --config /usr/share/choutes/desktop/picom-plain.conf >/dev/null 2>&1 &
-sleep 1
-
 splash=""
 while true; do
   /usr/local/bin/choutesos-start ${splash} || true

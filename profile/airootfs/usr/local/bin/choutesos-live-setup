@@ -33,24 +33,85 @@ polkit.addRule(function(action, subject) {
 });
 EOF
 
-install -dm755 /etc/sddm.conf.d /usr/share/choutes/xsessions
-cat > /usr/share/choutes/xsessions/choutes-installer.desktop <<'EOF'
-[Desktop Entry]
-Type=XSession
-Name=Choutes Project installer
-Exec=/usr/local/bin/choutesos-installer-session
-EOF
+install -dm755 /etc/sddm.conf.d
 cat > /etc/sddm.conf.d/autologin.conf <<'EOF'
 [Autologin]
 User=liveuser
-Session=choutes-installer.desktop
+Session=plasma.desktop
 Relogin=false
 EOF
+
+# The session shows only the installer. Plasma's desktop shell (panel, desktop, and
+# notifications) is not started, and there is no splash screen, so the screen stays black
+# until the installer opens full screen. No screen locking or wallet prompts, only zoom
+# shortcuts, and the installer starts at login.
 home="/home/${user}"
+config="${home}/.config"
+install -d "${config}/autostart" "${config}/systemd/user"
+ln -sfn /dev/null "${config}/systemd/user/plasma-plasmashell.service"
+cat > "${config}/ksplashrc" <<'EOF'
+[KSplash]
+Engine=none
+Theme=None
+EOF
+cat > "${config}/kscreenlockerrc" <<'EOF'
+[Daemon]
+Autolock=false
+LockOnResume=false
+Timeout=0
+EOF
+cat > "${config}/kwalletrc" <<'EOF'
+[Wallet]
+Enabled=false
+EOF
+# The live session never sleeps, dims, or turns the screen off by itself: an installation
+# must not stop because nobody touched the computer (Plasma power management, and the
+# system sleep states below).
+cat > "${config}/powerdevilrc" <<'EOF'
+[AC][Display]
+DimDisplayWhenIdle=false
+TurnOffDisplayWhenIdle=false
+
+[AC][SuspendAndShutdown]
+AutoSuspendAction=0
+LidAction=0
+
+[Battery][Display]
+DimDisplayWhenIdle=false
+TurnOffDisplayWhenIdle=false
+
+[Battery][SuspendAndShutdown]
+AutoSuspendAction=0
+LidAction=0
+
+[LowBattery][Display]
+DimDisplayWhenIdle=false
+TurnOffDisplayWhenIdle=false
+
+[LowBattery][SuspendAndShutdown]
+AutoSuspendAction=0
+LidAction=0
+EOF
+# Only in the running live system (/run): the installed system sleeps as usual.
 install -d /run/systemd/system
 for target in sleep suspend hibernate hybrid-sleep suspend-then-hibernate; do
   ln -sfn /dev/null "/run/systemd/system/${target}.target"
 done
 timeout 30 systemctl daemon-reload || true
-install -d "${home}"
+cat > "${config}/kglobalaccelrc" <<'EOF'
+[General]
+useAllowList=true
+
+[AllowedShortcuts]
+kwin=MoveZoomDown,MoveZoomLeft,MoveZoomRight,MoveZoomUp,view_actual_size,view_zoom_in,view_zoom_out
+EOF
+cat > "${config}/autostart/choutesos-installer.desktop" <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Install Choutes Project
+Icon=media-optical
+Exec=/usr/local/bin/choutesos-installer-session
+NoDisplay=true
+X-KDE-autostart-phase=2
+EOF
 chown -R "${user}:${user}" "${home}"

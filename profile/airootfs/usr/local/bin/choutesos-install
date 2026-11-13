@@ -1,11 +1,12 @@
 #!/usr/bin/bash
 # Starts the Choutes Project installer from the live session and waits until it is closed.
-# The internet connection is chosen inside the installer (Network page).
+# The internet connection is chosen inside the installer (Network page); every application
+# and package of ChoutesOS is on this installation medium, so it is optional.
 set -u
 
-# The installer runs as root, with its own colours (/etc/choutes/installer-config), the fonts,
-# icons, and the cursor of the desktop.
+# The installer runs as root. Start it with the Plasma integration so that it uses the
+# Choutes Project colours, fonts, icons, and the Bibata cursor of /etc/xdg instead of the plain Qt look.
 pkexec env DISPLAY="${DISPLAY:-}" XAUTHORITY="${XAUTHORITY:-}" QT_QPA_PLATFORM=xcb \
-  QT_QPA_PLATFORMTHEME=lxqt XDG_CURRENT_DESKTOP=LXQt XDG_CONFIG_HOME=/etc/choutes/installer-config \
-  XCURSOR_THEME=Bibata-Modern-Classic XCURSOR_SIZE=24 XCURSOR_PATH=/usr/share/icons \
+  QT_QPA_PLATFORMTHEME=kde XDG_CURRENT_DESKTOP=KDE KDE_FULL_SESSION=true KDE_SESSION_VERSION=6 \
+  XCURSOR_THEME=Bibata-Modern-Classic XCURSOR_SIZE=24 \
   /usr/bin/calamares

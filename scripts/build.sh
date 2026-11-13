@@ -256,8 +256,8 @@ for d in proc sys; do
   fi
 done
 sudo test ! -e "${mnt}/var/lib/choutesos-flatpak.tar.zst" || verify_status=1
-# The desktop of Choutes Project only: no package of KDE Plasma in the image.
-for pkg in plasma-desktop plasma-workspace kwin plasma-setup choutesos-plasma-theme choutesos-settings systemsettings; do
+# The first start of Choutes Project creates the account; the older first start must not be there.
+for pkg in plasma-setup; do
   if ls -d "${mnt}/var/lib/pacman/local/${pkg}"-[0-9]* >/dev/null 2>&1; then
     echo "error: ${pkg} is in the image" >&2
     verify_status=1

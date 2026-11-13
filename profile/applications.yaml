@@ -154,31 +154,39 @@ native:
       - calamares
       - ckbcomp
       - kdialog
-    desktop:
-      # The Choutes Project desktop (choutesos-desktop) and the parts of the system around it.
+    plasma:
+      - plasma-desktop
+      - plasma-workspace
+      - kwin
+      - plasma-nm
+      - plasma-pa
+      - bluedevil
+      - powerdevil
+      - kscreen
+      - kde-gtk-config
+      - breeze
+      - breeze-gtk
+      - plasma-systemmonitor
+      - plasma-firewall
+      - xdg-desktop-portal
+      - xdg-desktop-portal-kde
+      - xdg-desktop-portal-gtk
+      - xorg-xwayland
+      - kinfocenter
+      - systemsettings
+      - kdeplasma-addons
+      - sddm
+      - sddm-kcm
+      - power-profiles-daemon
+      - switcheroo-control
+      # The first start (choutesos-first-start) runs its window on X before the login screen.
       - xorg-server
       - xorg-xinit
       - xorg-xrdb
-      - xorg-xrandr
-      - xorg-xwayland
-      - xdg-desktop-portal
-      - xdg-desktop-portal-gtk
-      - xdg-desktop-portal-lxqt
-      - sddm
-      - power-profiles-daemon
-      - switcheroo-control
-      - libnotify
-      - network-manager-applet
-      - blueman
-      - pavucontrol
-      - system-config-printer
-      - adw-gtk-theme
-      - i3lock
-      - xwallpaper
-      - picom
-      - openbox
+      - xorg-xsetroot
       - gparted
       - fwupd
+      - libnotify
     kde-applications:
       - dolphin
       - konsole
@@ -189,6 +197,7 @@ native:
       - kio-admin
       - ffmpegthumbs
       - kdegraphics-thumbnailers
+      - print-manager
     network-printing-firewall:
       - networkmanager
       - avahi
@@ -273,9 +282,9 @@ native:
       - choutesos-release
       - choutesos-keyring
       - choutesos-branding
-      - choutesos-backgrounds
-      - choutesos-desktop
-      - choutesos-system-settings
+      - choutesos-wallpapers
+      - choutesos-plasma-theme
+      - choutesos-settings
       - choutesos-first-start
       - choutesos-calamares-config
       - choutesos-store
