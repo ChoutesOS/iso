@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the ChoutesOS ISO from the profile in this repository.
+# Build the Choutes Project ISO from the profile in this repository.
 #
 # Usage: scripts/build.sh [--release]
 #
@@ -8,6 +8,8 @@
 #   CHOUTESOS_LOCAL_REPO  Directory of the local repository with packages that are not in the
 #                         Arch repositories, named choutesos-local.db (default: ../localrepo/x86_64)
 #   CHOUTESOS_WORK        Work directory (default: ~/choutesos-work/iso-build)
+#   CHOUTESOS_UNSIGNED_TEST=1  Test image from packages built on this computer (not signed);
+#                         only the build accepts them, the image itself keeps checking signatures.
 #   CHOUTESOS_FLATPAK_ROOT  Root-owned directory that keeps the bundled Flatpak installation
 #                         between builds (default: /var/lib/choutesos-build/flatpak). It must
 #                         not be inside a home directory: Flatpak applies the extra data of
@@ -81,8 +83,11 @@ install -Dm644 /dev/null "${PROFILE}/airootfs/usr/share/choutesos/applications.j
 python3 "${ROOT}/scripts/manifest.py" "${MANIFEST}" json > "${PROFILE}/airootfs/usr/share/choutesos/applications.json"
 cp "${ROOT}/profile/profiledef.sh" "${PROFILE}/profiledef.sh"
 cp "${ROOT}/profile/syslinux/splash.png" "${PROFILE}/syslinux/splash.png"
-sed -e "s|@LOCALREPO@|${LOCAL_REPO}|g" -e "s|@PKGREPO@|${PKG_REPO}|g" \
+siglevel=""
+[[ "${CHOUTESOS_UNSIGNED_TEST:-0}" == 1 ]] && siglevel="SigLevel = Optional TrustAll\n"
+sed -e "s|@LOCALREPO@|${LOCAL_REPO}|g" -e "s|@PKGREPO@|${PKG_REPO}|g" -e "s|@PKGSIGLEVEL@|${siglevel}|" \
   "${ROOT}/profile/pacman.conf" > "${PROFILE}/pacman.conf"
+grep -q '@' "${PROFILE}/pacman.conf" && die "placeholders left in ${PROFILE}/pacman.conf"
 
 # Kernels: boot XanMod by default and add an LTS entry to each boot menu.
 for file in "${PROFILE}"/efiboot/loader/entries/*.conf "${PROFILE}"/syslinux/*.cfg "${PROFILE}"/grub/*.cfg; do
@@ -93,7 +98,7 @@ done
 entry="${PROFILE}/efiboot/loader/entries/01-archiso-linux.conf"
 grep -q "vmlinuz-${KERNEL}" "${entry}" || die "could not set the kernel in ${entry}"
 sed -e "s#vmlinuz-${KERNEL}#vmlinuz-${KERNEL_LTS}#; s#initramfs-${KERNEL}\.img#initramfs-${KERNEL_LTS}.img#" \
-    -e 's/^title .*/title    ChoutesOS install medium, LTS kernel (%ARCH%, UEFI)/' \
+    -e 's/^title .*/title    Choutes Project, LTS kernel (%ARCH%, UEFI)/' \
     -e 's/^sort-key .*/sort-key 01a/' "${entry}" > "${PROFILE}/efiboot/loader/entries/01a-choutesos-lts.conf"
 sys="${PROFILE}/syslinux/archiso_sys-linux.cfg"
 grep -q "vmlinuz-${KERNEL}" "${sys}" || die "could not set the kernel in ${sys}"
@@ -101,9 +106,9 @@ cat >> "${sys}" <<MENU
 
 LABEL choutesoslts
 TEXT HELP
-Boot ChoutesOS with the LTS kernel, for computers that do not start with the default kernel.
+Start Choutes Project with the LTS kernel, for computers that do not start with the default kernel.
 ENDTEXT
-MENU LABEL ChoutesOS install medium, LTS kernel (%ARCH%, BIOS)
+MENU LABEL Choutes Project, LTS kernel (%ARCH%, BIOS)
 LINUX /%INSTALL_DIR%/boot/%ARCH%/vmlinuz-${KERNEL_LTS}
 INITRD /%INSTALL_DIR%/boot/%ARCH%/initramfs-${KERNEL_LTS}.img
 APPEND archisobasedir=%INSTALL_DIR% archisosearchuuid=%ARCHISO_UUID% %KERNEL_PARAMS%
@@ -111,7 +116,7 @@ MENU
 
 # Safe graphics: no kernel mode setting, for graphics cards that do not show the live
 # session with their normal driver. The desktop then uses a basic display driver.
-sed -e 's/^title .*/title    ChoutesOS install medium, safe graphics (%ARCH%, UEFI)/' \
+sed -e 's/^title .*/title    Choutes Project, safe graphics (%ARCH%, UEFI)/' \
     -e 's/^sort-key .*/sort-key 01b/' -e '/^options / s/$/ nomodeset/' \
     "${entry}" > "${PROFILE}/efiboot/loader/entries/01b-choutesos-safe-graphics.conf"
 grep -q 'nomodeset' "${PROFILE}/efiboot/loader/entries/01b-choutesos-safe-graphics.conf" \
@@ -120,9 +125,9 @@ cat >> "${sys}" <<MENU
 
 LABEL choutesossafe
 TEXT HELP
-Boot ChoutesOS with basic graphics, for graphics cards that do not show the live session.
+Start Choutes Project with basic graphics, for graphics cards that do not show the installer.
 ENDTEXT
-MENU LABEL ChoutesOS install medium, safe graphics (%ARCH%, BIOS)
+MENU LABEL Choutes Project, safe graphics (%ARCH%, BIOS)
 LINUX /%INSTALL_DIR%/boot/%ARCH%/vmlinuz-${KERNEL}
 INITRD /%INSTALL_DIR%/boot/%ARCH%/initramfs-${KERNEL}.img
 APPEND archisobasedir=%INSTALL_DIR% archisosearchuuid=%ARCHISO_UUID% %KERNEL_PARAMS% nomodeset
@@ -130,7 +135,7 @@ MENU
 
 # Boot menu branding and boot splash; no kernel or udev messages before the splash.
 grep -rl "Arch Linux" "${PROFILE}/efiboot" "${PROFILE}/syslinux" "${PROFILE}/grub" 2>/dev/null \
-  | xargs -r sed -i 's/Arch Linux/ChoutesOS/g'
+  | xargs -r sed -i -e 's/Arch Linux install medium/Choutes Project/g' -e 's/Arch Linux/Choutes Project/g'
 for file in "${PROFILE}"/efiboot/loader/entries/*.conf "${PROFILE}"/syslinux/*.cfg; do
   [[ -f "${file}" ]] || continue
   sed -i -E '/archisobasedir/{/ splash/!s/$/ quiet splash loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0/}' "${file}"
@@ -181,12 +186,14 @@ sudo tar --create --file "${PROFILE}/airootfs/var/lib/choutesos-flatpak.tar.zst"
   -C "${FLATPAK_ROOT}/var/lib" flatpak
 sudo install -Dm644 "${lock}" "${PROFILE}/airootfs/usr/share/choutesos/applications.lock"
 
-# The image version is the build date (YYYY.MM.DD). mkarchiso names the image after it and
-# adds IMAGE_VERSION to os-release; the installer shows VERSION_ID, which this hook adds
-# while the image is built (the hook is removed from the image afterwards).
-# SOURCE_DATE_EPOCH may be given to build an image of a release again with its version.
+# The version of the image comes from profile/version (5.0, 5.1, …), the same version as
+# choutesos-release. The installer shows VERSION_ID, which this hook writes while the image is
+# built (the hook is removed from the image afterwards). SOURCE_DATE_EPOCH may be given to
+# build an image again with the same dates.
 SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(date +%s)}"
-VERSION="$(date --date="@${SOURCE_DATE_EPOCH}" +%Y.%m.%d)"
+VERSION="$(tr -d '[:space:]' < "${ROOT}/profile/version")"
+[[ "${VERSION}" =~ ^[0-9]+\.[0-9]+$ ]] || die "profile/version must be a version like 5.0, not '${VERSION}'"
+export CHOUTESOS_IMAGE_VERSION="${VERSION}"
 sudo install -d "${PROFILE}/airootfs/etc/pacman.d/hooks"
 sudo tee "${PROFILE}/airootfs/etc/pacman.d/hooks/zz-choutesos-image-version.hook" >/dev/null <<HOOK
 # remove from airootfs!
@@ -205,8 +212,8 @@ Exec = /bin/sh -c "sed -i '/^VERSION_ID=/d' /usr/lib/os-release && echo VERSION_
 HOOK
 echo "==> Image version ${VERSION}"
 # An earlier test image of the same day has the same name; it is replaced.
-rm -f "${OUT}/choutesos-${VERSION}-stable-x86_64.iso" "${OUT}/choutesos-${VERSION}-stable-x86_64.iso.sha256" \
-      "${OUT}/choutesos-${VERSION}-stable-x86_64.applications.lock"
+rm -f "${OUT}/choutes-project-${VERSION}-x86_64.iso" "${OUT}/choutes-project-${VERSION}-x86_64.iso.sha256" \
+      "${OUT}/choutes-project-${VERSION}-x86_64.applications.lock"
 
 echo "==> Building the ISO (${QUALITY} compression)"
 # Packages of the ChoutesOS repository are rebuilt with the same version; a cached copy of an
@@ -221,12 +228,12 @@ done
 mark="${WORK}/pacstrap-wrapper.used"
 sudo rm -f "${mark}"
 sudo env PATH="${ROOT}/scripts/pacstrap-wrapper:${PATH}" CHOUTESOS_PACSTRAP_MARK="${mark}" \
-  SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" CHOUTESOS_ISO_QUALITY="${QUALITY}" mkarchiso -v -w "${WORK}/work" -o "${OUT}" "${PROFILE}"
+  SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" CHOUTESOS_ISO_QUALITY="${QUALITY}" CHOUTESOS_IMAGE_VERSION="${VERSION}" mkarchiso -v -w "${WORK}/work" -o "${OUT}" "${PROFILE}"
 sudo chown -R "$(id -u):$(id -g)" "${OUT}"
 [[ -f "${mark}" ]] || die "mkarchiso did not use scripts/pacstrap-wrapper"
 
 echo "==> Checking the image version"
-iso_file="${OUT}/choutesos-${VERSION}-stable-x86_64.iso"
+iso_file="${OUT}/choutes-project-${VERSION}-x86_64.iso"
 [[ -f "${iso_file}" ]] || die "the image is not named after its version: ${iso_file} is missing"
 
 echo "==> Verifying the Flatpak installation inside the image file system"
@@ -238,11 +245,18 @@ for d in proc sys; do
   if [[ -n "$(sudo find "${mnt}/${d}" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null)" ]]; then
     echo "error: /${d} in the image is not empty" >&2
     sudo umount "${mnt}"; rmdir "${mnt}"
-    rm -f "$(ls -t "${OUT}"/choutesos-*.iso | head -1)"
+    rm -f "${iso_file}"
     die "the image contains files of the build computer; it was deleted"
   fi
 done
 sudo test ! -e "${mnt}/var/lib/choutesos-flatpak.tar.zst" || verify_status=1
+# The desktop of Choutes Project only: no package of KDE Plasma in the image.
+for pkg in plasma-desktop plasma-workspace kwin plasma-setup choutesos-plasma-theme choutesos-settings systemsettings; do
+  if ls -d "${mnt}/var/lib/pacman/local/${pkg}"-[0-9]* >/dev/null 2>&1; then
+    echo "error: ${pkg} is in the image" >&2
+    verify_status=1
+  fi
+done
 if ! grep -x "VERSION_ID=${VERSION}" "${mnt}/usr/lib/os-release" >/dev/null; then
   echo "error: the installer would not show the version ${VERSION} (VERSION_ID missing in os-release)" >&2
   verify_status=1
@@ -260,7 +274,7 @@ sudo umount "${mnt}"
 rmdir "${mnt}"
 (( verify_status == 0 )) || die "the image did not pass its checks (see the messages above)"
 
-iso="$(ls -t "${OUT}"/choutesos-*.iso | head -1)"
+iso="${iso_file}"
 cp "${lock}" "${iso%.iso}.applications.lock"
 for image in "vmlinuz-${KERNEL}" "initramfs-${KERNEL}.img" "vmlinuz-${KERNEL_LTS}" "initramfs-${KERNEL_LTS}.img"; do
   [[ -f "${WORK}/work/iso/arch/boot/x86_64/${image}" ]] || die "missing on the image: ${image}"

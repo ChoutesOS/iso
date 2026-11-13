@@ -1,19 +1,35 @@
 #!/usr/bin/bash
-# Live session of the ChoutesOS installation medium: the installer opens full screen when
-# the session starts. When it is closed without restarting, a short menu offers to open
-# it again, restart, or shut down, so the computer never stays on an empty screen.
+# Session of the Choutes Project installation medium (started by the login screen): a window
+# manager without menus, hot corners, or other desktops, the wallpaper, and the installer.
+# When the installer is closed without restarting, a short menu offers to open it again, open
+# the partition editor, restart, or shut down, so the computer never stays on an empty screen.
 set -u
+export XDG_CURRENT_DESKTOP=LXQt
+export QT_QPA_PLATFORMTHEME=lxqt
+export XCURSOR_THEME=Bibata-Modern-Classic
+export XCURSOR_SIZE=24
+xsetroot -cursor_name left_ptr -solid '#0b0a13' 2>/dev/null || true
+wallpaper=/usr/share/backgrounds/choutesos/ChoutesOS-Wallpaper-07-kontur-gelap.jpg
+[[ -f "${wallpaper}" ]] && xwallpaper --zoom "${wallpaper}" 2>/dev/null
+openbox --config-file /etc/choutes/installer-openbox.xml &
+picom --config /usr/share/choutes/desktop/picom-plain.conf >/dev/null 2>&1 &
+nm-applet --indicator >/dev/null 2>&1 &
+sleep 1
+
+# Splash and the internet connection first, then the installer.
+/usr/local/bin/choutesos-network || true
 
 while true; do
-  # No sleep and no screen saver while the installer is open (with the settings of
-  # choutesos-live-setup).
-  systemd-inhibit --what=idle:sleep:handle-lid-switch --who=ChoutesOS --why="Installing ChoutesOS" \
+  # No sleep and no screen saver while the installer is open.
+  systemd-inhibit --what=idle:sleep:handle-lid-switch --who="Choutes Project" --why="Installing Choutes Project" \
     /usr/local/bin/choutesos-install
-  choice="$(kdialog --title "ChoutesOS" --icon choutesos --menu "The installer is closed. What would you like to do?" \
+  choice="$(kdialog --title "Choutes Project" --icon choutesos --menu "The installer is closed. What would you like to do?" \
     install "Open the installer again" \
+    gparted "Open the partition editor" \
     reboot "Restart the computer" \
     poweroff "Shut down the computer")" || choice=install
   case "${choice}" in
+    gparted) pkexec env DISPLAY="${DISPLAY:-}" XAUTHORITY="${XAUTHORITY:-}" /usr/bin/gparted ;;
     reboot) systemctl reboot; exit 0 ;;
     poweroff) systemctl poweroff; exit 0 ;;
   esac

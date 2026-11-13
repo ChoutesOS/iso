@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2034
 
-iso_name="choutesos"
-iso_label="CHOUTESOS_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
-iso_publisher="ChoutesOS <https://choutes.com>"
-iso_application="ChoutesOS Live and Installation Medium"
-# The version and the channel: choutesos-2026.11.07-stable-x86_64.iso
-iso_version="$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)-stable"
+# Name and version of the image: choutes-project-5.0-x86_64.iso (version from profile/version).
+iso_name="choutes-project"
+iso_label="CHOUTES_5_0"
+iso_publisher="Choutes Project <https://choutes.com/os>"
+iso_application="Choutes Project installation medium"
+iso_version="${CHOUTESOS_IMAGE_VERSION:-5.0}"
 install_dir="arch"
 buildmodes=('iso')
 bootmodes=('bios.syslinux'
@@ -26,4 +26,5 @@ file_permissions=(
   ["/usr/local/bin/choutesos-install"]="0:0:755"
   ["/usr/local/bin/choutesos-installer-session"]="0:0:755"
   ["/usr/local/bin/choutesos-remove-medium"]="0:0:755"
+  ["/usr/local/bin/choutesos-network"]="0:0:755"
 )

@@ -1,4 +1,4 @@
-# ChoutesOS application and package manifest.
+# Choutes Project application and package manifest.
 #
 # This file is the single source for:
 #   - the package list of the image (generated packages.x86_64),
@@ -32,6 +32,9 @@ flatpak:
     - {name: Okular, id: org.kde.okular, remote: flathub, branch: stable, mandatory: true, purpose: Document viewer}
     - {name: KCalc, id: org.kde.kcalc, remote: flathub, branch: stable, mandatory: true, purpose: Calculator}
     - {name: GNOME Boxes, id: org.gnome.Boxes, remote: flathub, branch: stable, mandatory: true, purpose: Virtual machines}
+    - {name: ONLYOFFICE, id: org.onlyoffice.desktopeditors, remote: flathub, branch: stable, mandatory: true, purpose: Office documents}
+    - {name: qBittorrent, id: org.qbittorrent.qBittorrent, remote: flathub, branch: stable, mandatory: true, purpose: Torrent downloads}
+    - {name: Haruna, id: org.kde.haruna, remote: flathub, branch: stable, mandatory: true, purpose: Video player}
   extensions:
     # One branch for every freedesktop runtime version that the bundled applications use.
     - {name: MangoHud Vulkan layer, id: org.freedesktop.Platform.VulkanLayer.MangoHud, remote: flathub, branch: match-runtime, mandatory: true, purpose: Performance overlay for Flatpak games}
@@ -49,6 +52,7 @@ native:
     - {name: Ark, package: ark, source: arch, mandatory: true, reason: Archive integration in Dolphin}
     - {name: GNOME Disks, package: gnome-disk-utility, source: arch, mandatory: true, reason: Disk management (maintainer list)}
     - {name: Btrfs Assistant, package: btrfs-assistant, source: arch, mandatory: true, reason: Snapshots}
+    - {name: GParted, package: gparted, source: arch, mandatory: true, reason: Partition editor that runs as administrator}
 
   # AUR packages, built as a normal user before the image and served from the local
   # repository choutesos-local. Versions are pinned; scripts/build-aur.sh checks out the
@@ -57,7 +61,7 @@ native:
     - {base: calamares, version: 3.4.2-2, packages: [calamares]}
     - {base: ckbcomp, version: 1.249-1, packages: [ckbcomp]}
     - {base: helium-browser-bin, version: 0.20.3.1-1, packages: [helium-browser-bin]}
-    - {base: linux-xanmod-linux-bin-x64v2, version: 7.2.15-1, packages: [linux-xanmod-linux-bin-x64v2, linux-xanmod-linux-headers-bin-x64v2]}
+    - {base: linux-xanmod-linux-bin-x64v2, version: 7.3.4-1, packages: [linux-xanmod-linux-bin-x64v2, linux-xanmod-linux-headers-bin-x64v2]}
     - {base: vesktop-bin, version: 1.6.8-1, packages: [vesktop-bin]}
     - {base: paru-bin, version: 2.2.0-1, packages: [paru-bin]}
     - {base: bibata-cursor-theme-bin, version: 2.0.7-1, packages: [bibata-cursor-theme-bin]}
@@ -150,34 +154,30 @@ native:
       - calamares
       - ckbcomp
       - kdialog
-    plasma:
-      - plasma-desktop
-      - plasma-workspace
-      - kwin
-      - plasma-nm
-      - plasma-pa
-      - bluedevil
-      - powerdevil
-      - kscreen
-      - kde-gtk-config
-      - breeze
-      - breeze-gtk
-      - plasma-systemmonitor
-      - plasma-firewall
-      - xdg-desktop-portal
-      - xdg-desktop-portal-kde
-      - xdg-desktop-portal-gtk
+    desktop:
+      # The Choutes Project desktop (choutesos-desktop) and the parts of the system around it.
+      - xorg-server
+      - xorg-xinit
+      - xorg-xrandr
       - xorg-xwayland
-      - kinfocenter
-      - systemsettings
-      - kdeplasma-addons
+      - xdg-desktop-portal
+      - xdg-desktop-portal-gtk
+      - xdg-desktop-portal-lxqt
       - sddm
-      - sddm-kcm
       - power-profiles-daemon
       - switcheroo-control
-      # Creates the first account at the first start of the installed system (built by choutes-pkgs).
-      - plasma-setup
       - libnotify
+      - network-manager-applet
+      - blueman
+      - pavucontrol
+      - system-config-printer
+      - adw-gtk-theme
+      - i3lock
+      - xwallpaper
+      - picom
+      - openbox
+      - gparted
+      - fwupd
     kde-applications:
       - dolphin
       - konsole
@@ -188,7 +188,6 @@ native:
       - kio-admin
       - ffmpegthumbs
       - kdegraphics-thumbnailers
-      - print-manager
     network-printing-firewall:
       - networkmanager
       - avahi
@@ -273,8 +272,12 @@ native:
       - choutesos-release
       - choutesos-keyring
       - choutesos-branding
-      - choutesos-wallpapers
-      - choutesos-plasma-theme
-      - choutesos-settings
+      - choutesos-backgrounds
+      - choutesos-desktop
+      - choutesos-system-settings
+      - choutesos-first-start
       - choutesos-calamares-config
+      - choutesos-store
+      - choutesos-driver-manager
+      - choutesos-cleaner
       - choutesos-welcome
