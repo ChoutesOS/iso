@@ -88,6 +88,12 @@ siglevel=""
 sed -e "s|@LOCALREPO@|${LOCAL_REPO}|g" -e "s|@PKGREPO@|${PKG_REPO}|g" -e "s|@PKGSIGLEVEL@|${siglevel}|" \
   "${ROOT}/profile/pacman.conf" > "${PROFILE}/pacman.conf"
 grep -q '@' "${PROFILE}/pacman.conf" && die "placeholders left in ${PROFILE}/pacman.conf"
+# Downloaded packages stay in the work folder, not in the package cache of this computer
+# (mkarchiso uses the CacheDir of the profile when it is not the default one).
+CACHE="${CHOUTESOS_PKG_CACHE:-${WORK}/pkgcache}"
+mkdir -p "${CACHE}"
+sed -i "/^\[options\]/a CacheDir = ${CACHE}/" "${PROFILE}/pacman.conf"
+grep -q "^CacheDir = ${CACHE}/" "${PROFILE}/pacman.conf" || die "could not set the package cache"
 
 # Kernels: boot XanMod by default and add an LTS entry to each boot menu.
 for file in "${PROFILE}"/efiboot/loader/entries/*.conf "${PROFILE}"/syslinux/*.cfg "${PROFILE}"/grub/*.cfg; do
@@ -162,11 +168,11 @@ DB="${WORK}/db"
 sudo rm -rf "${DB}"
 sudo mkdir -p "${DB}/local"
 echo 9 | sudo tee "${DB}/local/ALPM_DB_VERSION" >/dev/null
-sudo pacman --config "${PROFILE}/pacman.conf" --dbpath "${DB}" -Sy >/dev/null
+sudo pacman --config "${PROFILE}/pacman.conf" --dbpath "${DB}" --logfile "${WORK}/pacman-check.log" -Sy >/dev/null
 missing=0
 while read -r pkg; do
   [[ -z "${pkg}" || "${pkg}" == \#* ]] && continue
-  if ! sudo pacman --config "${PROFILE}/pacman.conf" --dbpath "${DB}" -Si "${pkg}" >/dev/null 2>&1; then
+  if ! sudo pacman --config "${PROFILE}/pacman.conf" --dbpath "${DB}" --logfile "${WORK}/pacman-check.log" -Si "${pkg}" >/dev/null 2>&1; then
     echo "missing package: ${pkg}" >&2
     missing=1
   fi
@@ -218,9 +224,9 @@ rm -f "${OUT}/choutes-project-${VERSION}-x86_64.iso" "${OUT}/choutes-project-${V
 echo "==> Building the ISO (${QUALITY} compression)"
 # Packages of the ChoutesOS repository are rebuilt with the same version; a cached copy of an
 # earlier build would fail the checksum check. Remove the cached copy of every one of them.
-sudo rm -f /var/cache/pacman/pkg/choutesos-*.pkg.tar.zst*
+sudo rm -f "${CACHE}"/choutesos-*.pkg.tar.zst*
 for pkg in "${PKG_REPO}"/*.pkg.tar.zst; do
-  sudo rm -f "/var/cache/pacman/pkg/${pkg##*/}" "/var/cache/pacman/pkg/${pkg##*/}.sig"
+  sudo rm -f "${CACHE}/${pkg##*/}" "${CACHE}/${pkg##*/}.sig"
 done
 # mkarchiso runs pacstrap through scripts/pacstrap-wrapper, which stops programs that a package
 # left running in the new root and removes mounts left there, so that the image never
