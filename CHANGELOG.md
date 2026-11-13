@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Choutes Project 2026.11.13
 
+- The browser of the installer opens its start page (no website is opened by itself).
 - fwupd for firmware updates and the Firmware Security page of Info Center.
 - The live session opens the browser and GParted when the installer asks for them.
 - Images are named `choutes-project-YYYY.MM.DD-stable-x86_64.iso`; the boot menu shows Choutes Project.

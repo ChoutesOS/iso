@@ -14,7 +14,7 @@ watch_tools() {
     [[ -n "${request}" && "${request}" != "${last}" ]] || continue
     last="${request}"
     case "${request%%-*}" in
-      browser) setsid -f helium-browser --new-window https://www.youtube.com >/dev/null 2>&1 ;;
+      browser) setsid -f helium-browser --new-window >/dev/null 2>&1 ;;   # its start page, nothing more
       gparted) setsid -f gparted >/dev/null 2>&1 ;;
     esac
   done
