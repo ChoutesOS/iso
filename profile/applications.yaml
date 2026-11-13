@@ -158,6 +158,7 @@ native:
       # The Choutes Project desktop (choutesos-desktop) and the parts of the system around it.
       - xorg-server
       - xorg-xinit
+      - xorg-xrdb
       - xorg-xrandr
       - xorg-xwayland
       - xdg-desktop-portal

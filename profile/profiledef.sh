@@ -26,5 +26,5 @@ file_permissions=(
   ["/usr/local/bin/choutesos-install"]="0:0:755"
   ["/usr/local/bin/choutesos-installer-session"]="0:0:755"
   ["/usr/local/bin/choutesos-remove-medium"]="0:0:755"
-  ["/usr/local/bin/choutesos-network"]="0:0:755"
+  ["/usr/local/bin/choutesos-start"]="0:0:755"
 )

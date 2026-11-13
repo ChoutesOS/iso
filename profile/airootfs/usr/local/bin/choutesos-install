@@ -3,9 +3,9 @@
 # The internet connection is chosen inside the installer (Network page).
 set -u
 
-# The installer runs as root, with the colours, fonts, icons, and cursor of the desktop
-# (/etc/xdg/lxqt/lxqt.conf of choutesos-desktop).
+# The installer runs as root, with its own colours (/etc/choutes/installer-config), the fonts,
+# icons, and the cursor of the desktop.
 pkexec env DISPLAY="${DISPLAY:-}" XAUTHORITY="${XAUTHORITY:-}" QT_QPA_PLATFORM=xcb \
-  QT_QPA_PLATFORMTHEME=lxqt XDG_CURRENT_DESKTOP=LXQt \
-  XCURSOR_THEME=Bibata-Modern-Classic XCURSOR_SIZE=24 \
+  QT_QPA_PLATFORMTHEME=lxqt XDG_CURRENT_DESKTOP=LXQt XDG_CONFIG_HOME=/etc/choutes/installer-config \
+  XCURSOR_THEME=Bibata-Modern-Classic XCURSOR_SIZE=24 XCURSOR_PATH=/usr/share/icons \
   /usr/bin/calamares
