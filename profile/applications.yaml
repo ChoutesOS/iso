@@ -61,7 +61,7 @@ native:
     - {base: calamares, version: 3.4.2-2, packages: [calamares]}
     - {base: ckbcomp, version: 1.249-1, packages: [ckbcomp]}
     - {base: helium-browser-bin, version: 0.20.3.1-1, packages: [helium-browser-bin]}
-    - {base: linux-xanmod-linux-bin-x64v2, version: 7.3.4-1, packages: [linux-xanmod-linux-bin-x64v2, linux-xanmod-linux-headers-bin-x64v2]}
+    - {base: linux-xanmod-linux-bin-x64v2, version: 7.2.15-1, packages: [linux-xanmod-linux-bin-x64v2, linux-xanmod-linux-headers-bin-x64v2]}
     - {base: vesktop-bin, version: 1.6.8-1, packages: [vesktop-bin]}
     - {base: paru-bin, version: 2.2.0-1, packages: [paru-bin]}
     - {base: bibata-cursor-theme-bin, version: 2.0.7-1, packages: [bibata-cursor-theme-bin]}
