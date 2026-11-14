@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Choutes Project 2026.11.14
+
+- The boot menu of the installation medium (BIOS) shows the Choutes Project logo instead of the earlier one.
+
 ### Choutes Project 2026.11.13
 
 - The browser of the installer opens its start page (no website is opened by itself).
