@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Choutes Project 2026.11.14
 
+- GParted on the installation medium has the dark Breeze look of the live session, so the icons of its tool bar show (it runs as root and did not get the settings of the live session).
 - The boot menu of the installation medium (BIOS) shows the Choutes Project logo instead of the earlier one.
 
 ### Choutes Project 2026.11.13
