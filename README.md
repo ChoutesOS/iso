@@ -31,7 +31,7 @@ This repository is private. It produces the Choutes Project images; the first re
 
 ## Applications
 
-Graphical applications are Flatpaks from Flathub; the Choutes Project Store (in `choutes-welcome`) installs applications from Flathub, the Arch repositories, and the AUR, and installs the updates. Applications that need native integration are native packages: Steam, Vesktop (`vesktop-bin`), Spectacle, the Helium browser, `paru`, and the KDE system applications. `profile/applications.yaml` lists every application with its source.
+Graphical applications are Flatpaks from Flathub; the Choutes Project Store (in `choutes-welcome`) installs applications from Flathub, the Arch repositories, and the AUR, and installs the updates. Applications that need native integration are native packages: Steam, Discord, Spectacle, the Helium browser, `paru`, and the KDE system applications. `profile/applications.yaml` lists every application with its source.
 
 The Flatpak applications, their runtimes, and their extensions are downloaded when the image is built and stored in the image as a complete Flatpak system installation (`/var/lib/flatpak`, an OSTree repository with deployed applications). The installer copies it to the new system together with everything else, so installation needs no internet connection and no application is downloaded after the first start. Flathub stays configured, so the applications are updated normally afterwards. The exact refs and commits of every build are written to `applications.lock` next to the ISO.
 
@@ -66,13 +66,11 @@ Images are named after their build date and channel, for example `choutes-2026.1
 
 ## Kernels
 
-The system requirements are listed on the [Choutes Project GitHub profile](https://github.com/Choutes-Project).
-
-The image boots the [XanMod](https://xanmod.org) kernel by default, using the prebuilt `x86-64-v2` binaries published by the XanMod project (`linux-xanmod-linux-bin-x64v2`). The Arch Linux LTS kernel (`linux-lts`) is included as a second boot entry for computers that do not start with XanMod. The installer copies both kernels to the installed system.
+The image boots `linux-choutesproject-lts`, the Choutes Project LTS kernel built for every x86-64 processor ([linux-choutesproject](https://github.com/Choutes-Project/linux-choutesproject)). The Arch Linux LTS kernel (`linux-lts`) is used by the compatibility mode of the boot menu. On x86-64-v3 processors the installation needs the internet and installs `linux-choutesproject`, which becomes the default; both LTS kernels stay installed.
 
 ## Boot menu
 
-The boot menu of the image is hidden by default. Hold any key (UEFI) or press `Shift` (BIOS) right after the firmware logo to show it. Besides the default entry it offers the LTS kernel and *safe graphics* (`nomodeset`), for graphics cards that do not show the live session. The firmware boot menu of the computer is not affected.
+The boot menu of the image is shown for 10 seconds with two choices: install Choutes Project, or the compatibility mode (basic graphics with `nomodeset` and the Arch Linux LTS kernel) for computers or graphics cards that do not show the installer.
 
 ## Known limits
 

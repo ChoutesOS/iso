@@ -42,7 +42,7 @@ flatpak:
 native:
   applications:
     - {name: Steam, package: steam, source: arch, mandatory: true, reason: Native gaming integration (maintainer decision)}
-    - {name: Vesktop, package: vesktop-bin, source: aur, mandatory: true, reason: Maintainer decision}
+    - {name: Discord, package: discord, source: arch, mandatory: true, reason: Maintainer decision (native Discord, can be removed)}
     - {name: Spectacle, package: spectacle, source: arch, mandatory: true, reason: Native PipeWire screen capture and recording (maintainer decision)}
     - {name: Helium, package: helium-browser-bin, source: aur, mandatory: true, reason: Default browser}
     - {name: paru, package: paru-bin, source: aur, mandatory: true, reason: AUR helper for the normal user}
@@ -61,16 +61,14 @@ native:
     - {base: calamares, version: 3.4.2-2, packages: [calamares]}
     - {base: ckbcomp, version: 1.249-1, packages: [ckbcomp]}
     - {base: helium-browser-bin, version: 0.20.3.1-1, packages: [helium-browser-bin]}
-    - {base: linux-xanmod-linux-bin-x64v2, version: 7.2.15-1, packages: [linux-xanmod-linux-bin-x64v2, linux-xanmod-linux-headers-bin-x64v2]}
-    - {base: vesktop-bin, version: 1.6.8-1, packages: [vesktop-bin]}
     - {base: paru-bin, version: 2.2.0-1, packages: [paru-bin]}
     - {base: bibata-cursor-theme-bin, version: 2.0.7-1, packages: [bibata-cursor-theme-bin]}
 
   groups:
     base:
       - base
-      - linux-xanmod-linux-bin-x64v2
-      - linux-xanmod-linux-headers-bin-x64v2
+      - linux-choutesproject-lts
+      - linux-choutesproject-lts-headers
       - linux-lts
       - linux-firmware
       - amd-ucode
@@ -262,7 +260,7 @@ native:
     applications:
       - flatpak
       - helium-browser-bin
-      - vesktop-bin
+      - discord
       - paru-bin
     snapshots-and-tuning:
       - snapper

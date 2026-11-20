@@ -1,8 +1,47 @@
 #!/usr/bin/bash
 # Starts the Choutes Project installer from the live session and waits until it is closed.
-# The internet connection is chosen inside the installer (Network page); it is strongly
-# recommended, but every application and package is also on this installation medium.
+# Before that:
+#   - Graphics: Choutes Project supports AMD and Intel graphics. A computer with only NVIDIA
+#     graphics cannot be installed (a message says so); a laptop with Intel or AMD graphics and
+#     an NVIDIA chip gets a notice and can be installed (it uses the Intel or AMD graphics).
+#   - Processor: the level of the processor (from glibc) is written to /run/choutes-cpu.conf.
+#     x86-64-v3 processors use the modern Choutes kernel, which is downloaded during the
+#     installation, so the installer's Network page does not allow an offline installation.
+# The internet connection is chosen inside the installer (Network page).
 set -u
+TITLE="Choutes Project Installer"
+
+# Graphics: the display controllers of the computer (PCI class 03xx) by vendor.
+nvidia=0; other=0
+while read -r vendor; do
+  case "${vendor}" in
+    10de) nvidia=1 ;;
+    *) other=1 ;;
+  esac
+done < <(lspci -n 2>/dev/null | awk '$2 ~ /^03/ {split($3, id, ":"); print id[1]}')
+if (( nvidia == 1 && other == 0 )); then
+  kdialog --title "${TITLE}" --icon dialog-warning --error "NVIDIA graphics cards are not supported by Choutes Project.
+
+This computer has only NVIDIA graphics, so Choutes Project cannot be installed on it. Choutes Project supports AMD and Intel graphics.
+
+More information: help.choutes.com"
+  exit 1
+fi
+if (( nvidia == 1 && other == 1 )); then
+  kdialog --title "${TITLE}" --icon dialog-information --msgbox "This computer also has an NVIDIA graphics chip.
+
+NVIDIA graphics are not supported by Choutes Project. The installation continues, and Choutes Project uses the Intel or AMD graphics of this computer. Games and applications run on those graphics, not on the NVIDIA chip."
+fi
+
+# Processor level: x86-64-v3 (and v4) use the modern kernel, older ones the LTS kernel.
+level=v1
+levels="$(/usr/lib/ld-linux-x86-64.so.2 --help 2>/dev/null)"
+if grep -q 'x86-64-v3 (supported' <<<"${levels}"; then
+  level=v3
+elif grep -q 'x86-64-v2 (supported' <<<"${levels}"; then
+  level=v2
+fi
+printf 'level=%s\n' "${level}" | sudo -n tee /run/choutes-cpu.conf >/dev/null || true
 
 # The installer runs as root. Start it with the Plasma integration so that it uses the
 # Choutes Project colours, fonts, icons, and the Bibata cursor of /etc/xdg instead of the plain Qt look.

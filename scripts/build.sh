@@ -27,9 +27,9 @@ PKG_REPO="${CHOUTES_PKG_REPO:-${ROOT}/../choutes-pkgs/out/x86_64}"
 LOCAL_REPO="${CHOUTES_LOCAL_REPO:-${ROOT}/../localrepo/x86_64}"
 WORK="${CHOUTES_WORK:-${HOME}/choutes-work/iso-build}"
 RELENG="/usr/share/archiso/configs/releng"
-# Default kernel of the image (prebuilt XanMod, x86-64-v2) and the LTS kernel for hardware
-# that does not start with it. The names are the pkgbase of the kernel packages.
-KERNEL="linux-xanmod-linux-bin-x64v2"
+# Default kernel of the image (the Choutes Project LTS kernel, built for every x86-64 processor) and
+# the Arch Linux LTS kernel, used by the compatibility mode. The names are the pkgbase of the kernel packages.
+KERNEL="linux-choutesproject-lts"
 KERNEL_LTS="linux-lts"
 PROFILE="${WORK}/profile"
 OUT="${WORK}/out"
@@ -88,6 +88,12 @@ siglevel=""
 sed -e "s|@LOCALREPO@|${LOCAL_REPO}|g" -e "s|@PKGREPO@|${PKG_REPO}|g" -e "s|@PKGSIGLEVEL@|${siglevel}|" \
   "${ROOT}/profile/pacman.conf" > "${PROFILE}/pacman.conf"
 grep -q '@' "${PROFILE}/pacman.conf" && die "placeholders left in ${PROFILE}/pacman.conf"
+# The Arch repositories at the fixed date of Choutes Project (the same packages as installed systems).
+SNAPSHOT="${CHOUTES_SNAPSHOT:-2026/11/15}"
+echo "Server = https://archive.archlinux.org/repos/${SNAPSHOT}/\$repo/os/\$arch" > "${WORK}/mirrorlist-snapshot"
+sed -i "s|^Include = /etc/pacman.d/mirrorlist|Include = ${WORK}/mirrorlist-snapshot|" "${PROFILE}/pacman.conf"
+grep -q "mirrorlist-snapshot" "${PROFILE}/pacman.conf" || die "could not set the fixed date of the Arch repositories"
+echo "==> Arch repositories at ${SNAPSHOT}"
 # Downloaded packages stay in the work folder, not in the package cache of this computer
 # (mkarchiso uses the CacheDir of the profile when it is not the default one).
 CACHE="${CHOUTES_PKG_CACHE:-${WORK}/pkgcache}"
@@ -95,7 +101,7 @@ mkdir -p "${CACHE}"
 sed -i "/^\[options\]/a CacheDir = ${CACHE}/" "${PROFILE}/pacman.conf"
 grep -q "^CacheDir = ${CACHE}/" "${PROFILE}/pacman.conf" || die "could not set the package cache"
 
-# Kernels: boot XanMod by default and add an LTS entry to each boot menu.
+# Kernels: boot the Choutes Project kernel by default.
 for file in "${PROFILE}"/efiboot/loader/entries/*.conf "${PROFILE}"/syslinux/*.cfg "${PROFILE}"/grub/*.cfg; do
   [[ -f "${file}" ]] || continue
   sed -i -E -e "s#/vmlinuz-linux([[:space:]]|\$)#/vmlinuz-${KERNEL}\1#g" \
@@ -103,39 +109,31 @@ for file in "${PROFILE}"/efiboot/loader/entries/*.conf "${PROFILE}"/syslinux/*.c
 done
 entry="${PROFILE}/efiboot/loader/entries/01-archiso-linux.conf"
 grep -q "vmlinuz-${KERNEL}" "${entry}" || die "could not set the kernel in ${entry}"
-sed -e "s#vmlinuz-${KERNEL}#vmlinuz-${KERNEL_LTS}#; s#initramfs-${KERNEL}\.img#initramfs-${KERNEL_LTS}.img#" \
-    -e 's/^title .*/title    Choutes Project, LTS kernel (%ARCH%, UEFI)/' \
-    -e 's/^sort-key .*/sort-key 01a/' "${entry}" > "${PROFILE}/efiboot/loader/entries/01a-choutes-lts.conf"
+sed -i 's/^title .*/title    Install Choutes Project/' "${entry}"
 sys="${PROFILE}/syslinux/archiso_sys-linux.cfg"
 grep -q "vmlinuz-${KERNEL}" "${sys}" || die "could not set the kernel in ${sys}"
+# No entries with speech (the stock accessibility entries of archiso).
+rm -f "${PROFILE}"/efiboot/loader/entries/*speech*.conf
+awk 'BEGIN{skip=0} /^LABEL /{skip=($0 ~ /speech/)} !skip' "${sys}" > "${sys}.new" && mv "${sys}.new" "${sys}"
+sed -i -E 's/^MENU LABEL .*(x86_64|%ARCH%).*BIOS.*/MENU LABEL Install Choutes Project/' "${sys}"
+
+# Compatibility mode: the Arch LTS kernel (linux-lts) with basic graphics (no kernel mode setting), for
+# computers or graphics cards that do not show the installer.
+sed -e "s#vmlinuz-${KERNEL}#vmlinuz-${KERNEL_LTS}#; s#initramfs-${KERNEL}\.img#initramfs-${KERNEL_LTS}.img#" \
+    -e 's/^title .*/title    Install Choutes Project (compatibility mode, basic graphics)/' \
+    -e 's/^sort-key .*/sort-key 01b/' -e '/^options / s/$/ nomodeset/' \
+    "${entry}" > "${PROFILE}/efiboot/loader/entries/01b-choutes-compatibility.conf"
+grep -q 'nomodeset' "${PROFILE}/efiboot/loader/entries/01b-choutes-compatibility.conf" \
+  || die "could not create the compatibility boot entry"
 cat >> "${sys}" <<MENU
 
-LABEL choutes-lts
+LABEL choutes-compatibility
 TEXT HELP
-Start Choutes Project with the LTS kernel, for computers that do not start with the default kernel.
+For computers or graphics cards that do not show the installer: basic graphics and the Arch LTS kernel (linux-lts).
 ENDTEXT
-MENU LABEL Choutes Project, LTS kernel (%ARCH%, BIOS)
+MENU LABEL Install Choutes Project (compatibility mode, basic graphics)
 LINUX /%INSTALL_DIR%/boot/%ARCH%/vmlinuz-${KERNEL_LTS}
 INITRD /%INSTALL_DIR%/boot/%ARCH%/initramfs-${KERNEL_LTS}.img
-APPEND archisobasedir=%INSTALL_DIR% archisosearchuuid=%ARCHISO_UUID% %KERNEL_PARAMS%
-MENU
-
-# Safe graphics: no kernel mode setting, for graphics cards that do not show the live
-# session with their normal driver. The desktop then uses a basic display driver.
-sed -e 's/^title .*/title    Choutes Project, safe graphics (%ARCH%, UEFI)/' \
-    -e 's/^sort-key .*/sort-key 01b/' -e '/^options / s/$/ nomodeset/' \
-    "${entry}" > "${PROFILE}/efiboot/loader/entries/01b-choutes-safe-graphics.conf"
-grep -q 'nomodeset' "${PROFILE}/efiboot/loader/entries/01b-choutes-safe-graphics.conf" \
-  || die "could not create the safe graphics boot entry"
-cat >> "${sys}" <<MENU
-
-LABEL choutes-safe
-TEXT HELP
-Start Choutes Project with basic graphics, for graphics cards that do not show the installer.
-ENDTEXT
-MENU LABEL Choutes Project, safe graphics (%ARCH%, BIOS)
-LINUX /%INSTALL_DIR%/boot/%ARCH%/vmlinuz-${KERNEL}
-INITRD /%INSTALL_DIR%/boot/%ARCH%/initramfs-${KERNEL}.img
 APPEND archisobasedir=%INSTALL_DIR% archisosearchuuid=%ARCHISO_UUID% %KERNEL_PARAMS% nomodeset
 MENU
 
@@ -152,15 +150,18 @@ grep -q 'plymouth' "${initcpio}" || die "could not add the plymouth hook to ${in
 # Network boot hooks are not used and need packages that are not installed.
 sed -i -E 's/ archiso_pxe_(common|nbd|http|nfs)//g' "${initcpio}"
 
-# Hide the boot menus during normal startup. A key press shows them again.
+# The boot menu is shown for 10 seconds: install, or compatibility mode. UEFI also offers
+# Restart and Shut Down (systemd-boot).
 loader="${PROFILE}/efiboot/loader/loader.conf"
 if [[ -f "${loader}" ]]; then
-  if grep -q '^timeout' "${loader}"; then sed -i 's/^timeout.*/timeout 0/' "${loader}"; else echo 'timeout 0' >> "${loader}"; fi
+  if grep -q '^timeout' "${loader}"; then sed -i 's/^timeout.*/timeout 10/' "${loader}"; else echo 'timeout 10' >> "${loader}"; fi
+  grep -q '^auto-poweroff' "${loader}" || echo 'auto-poweroff yes' >> "${loader}"
+  grep -q '^auto-reboot' "${loader}" || echo 'auto-reboot yes' >> "${loader}"
 fi
 syshead="${PROFILE}/syslinux/archiso_head.cfg"
 if [[ -f "${syshead}" ]]; then
-  sed -i -E 's/^TIMEOUT .*/TIMEOUT 10/' "${syshead}"
-  grep -q '^MENU HIDDEN' "${syshead}" || echo 'MENU HIDDEN' >> "${syshead}"
+  sed -i -E 's/^TIMEOUT .*/TIMEOUT 100/' "${syshead}"
+  sed -i '/^MENU HIDDEN/d' "${syshead}"
 fi
 
 echo "==> Checking that every package can be found"
