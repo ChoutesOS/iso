@@ -78,6 +78,8 @@ find "${PROFILE}/airootfs/etc/systemd/system" \( -name 'systemd-networkd*' -o -n
   -exec rm -rf {} + 2>/dev/null || true
 
 cp -a "${ROOT}/profile/airootfs/." "${PROFILE}/airootfs/"
+# The bundled Flatpak archive is gone (the installer installs from Flathub): its unpack hook is not needed.
+rm -f "${PROFILE}/airootfs/etc/pacman.d/hooks/50-choutes-flatpak.hook"
 python3 "${ROOT}/scripts/manifest.py" "${MANIFEST}" packages > "${PROFILE}/packages.x86_64"
 # OCR data in English (something needs one language of tesseract; pacman would pick Afrikaans).
 grep -qx 'tesseract-data-eng' "${PROFILE}/packages.x86_64" || echo tesseract-data-eng >> "${PROFILE}/packages.x86_64"
