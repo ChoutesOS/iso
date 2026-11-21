@@ -163,7 +163,8 @@ for app in dolphin konsole kate kwrite systemsettings ark gwenview okular haruna
            plasma-systemmonitor krunner kinfocenter btrfs-assistant gnome-disks; do
   if [ -e "/usr/bin/${app}" ]; then chmod 0700 "/usr/bin/${app}"; fi
 done
-policy='{"DownloadRestrictions": 3, "AllowFileSelectionDialogs": false, "URLBlocklist": ["file://*", "chrome://downloads", "chrome://settings/downloads"], "DeveloperToolsAvailability": 2}'
+# Always a private (incognito) window: nothing of the browsing is kept (no history, no passwords).
+policy='{"DownloadRestrictions": 3, "AllowFileSelectionDialogs": false, "URLBlocklist": ["file://*", "chrome://downloads", "chrome://settings/downloads"], "DeveloperToolsAvailability": 2, "IncognitoModeAvailability": 2, "SavingBrowserHistoryDisabled": true, "PasswordManagerEnabled": false, "BrowserSignin": 0}'
 for dir in /etc/chromium/policies/managed ; do
   install -dm755 "${dir}"
   printf '%s\n' "${policy}" > "${dir}/choutes-live-session.json"
