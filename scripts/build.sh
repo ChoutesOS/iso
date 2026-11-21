@@ -79,6 +79,8 @@ find "${PROFILE}/airootfs/etc/systemd/system" \( -name 'systemd-networkd*' -o -n
 
 cp -a "${ROOT}/profile/airootfs/." "${PROFILE}/airootfs/"
 python3 "${ROOT}/scripts/manifest.py" "${MANIFEST}" packages > "${PROFILE}/packages.x86_64"
+# OCR data in English (something needs one language of tesseract; pacman would pick Afrikaans).
+grep -qx 'tesseract-data-eng' "${PROFILE}/packages.x86_64" || echo tesseract-data-eng >> "${PROFILE}/packages.x86_64"
 install -Dm644 /dev/null "${PROFILE}/airootfs/usr/share/choutes/applications.json"
 python3 "${ROOT}/scripts/manifest.py" "${MANIFEST}" json > "${PROFILE}/airootfs/usr/share/choutes/applications.json"
 cp "${ROOT}/profile/profiledef.sh" "${PROFILE}/profiledef.sh"
