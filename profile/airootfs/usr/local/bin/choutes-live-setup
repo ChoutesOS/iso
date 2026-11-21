@@ -154,3 +154,17 @@ NoDisplay=true
 X-KDE-autostart-phase=2
 EOF
 chown -R "${user}:${user}" "${home}"
+
+# The live session is only for the installation (pack 195): no file manager, terminal, or other
+# desktop applications for the live user, and the web browser shows web pages but cannot download,
+# upload, or open files. The installer runs as root and is not affected; the installed system is
+# copied from the medium itself, so none of this reaches it.
+for app in dolphin konsole kate kwrite systemsettings ark gwenview okular haruna spectacle \
+           plasma-systemmonitor krunner kinfocenter btrfs-assistant gnome-disks; do
+  if [ -e "/usr/bin/${app}" ]; then chmod 0700 "/usr/bin/${app}"; fi
+done
+policy='{"DownloadRestrictions": 3, "AllowFileSelectionDialogs": false, "URLBlocklist": ["file://*", "chrome://downloads", "chrome://settings/downloads"], "DeveloperToolsAvailability": 2}'
+for dir in /etc/chromium/policies/managed ; do
+  install -dm755 "${dir}"
+  printf '%s\n' "${policy}" > "${dir}/choutes-live-session.json"
+done
