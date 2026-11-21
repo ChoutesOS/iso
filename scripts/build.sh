@@ -92,9 +92,16 @@ sed -e "s|@LOCALREPO@|${LOCAL_REPO}|g" -e "s|@PKGREPO@|${PKG_REPO}|g" -e "s|@PKG
 grep -q '@' "${PROFILE}/pacman.conf" && die "placeholders left in ${PROFILE}/pacman.conf"
 # The Arch repositories at the fixed date of Choutes Project (the same packages as installed systems).
 SNAPSHOT="${CHOUTES_SNAPSHOT:-2026/11/15}"
-echo "Server = https://archive.archlinux.org/repos/${SNAPSHOT}/\$repo/os/\$arch" > "${WORK}/mirrorlist-snapshot"
+# The Arch Linux Archive and the other servers with the same dated archive (CHOUTES_ARCHIVE_SERVERS, checked
+# by the pack): pacman takes the next server when one is too slow for a file.
+: > "${WORK}/mirrorlist-snapshot"
+for server in ${CHOUTES_ARCHIVE_SERVERS:-https://archive.archlinux.org}; do
+  echo "Server = ${server}/repos/${SNAPSHOT}/\$repo/os/\$arch" >> "${WORK}/mirrorlist-snapshot"
+done
 sed -i "s|^Include = /etc/pacman.d/mirrorlist|Include = ${WORK}/mirrorlist-snapshot|" "${PROFILE}/pacman.conf"
 grep -q "mirrorlist-snapshot" "${PROFILE}/pacman.conf" || die "could not set the fixed date of the Arch repositories"
+# Fewer downloads at the same time: the archive servers slow down many parallel connections.
+sed -i 's/^ParallelDownloads.*/ParallelDownloads = 2/' "${PROFILE}/pacman.conf"
 echo "==> Arch repositories at ${SNAPSHOT}"
 # Downloaded packages stay in the work folder, not in the package cache of this computer
 # (mkarchiso uses the CacheDir of the profile when it is not the default one).
