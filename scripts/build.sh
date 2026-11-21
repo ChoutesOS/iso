@@ -180,18 +180,10 @@ while read -r pkg; do
 done < "${PROFILE}/packages.x86_64"
 (( missing == 0 )) || die "some packages were not found; fix profile/packages.x86_64"
 
-echo "==> Preparing the bundled Flatpak applications"
+# The Flatpak applications are not on the medium (it stays 2 to 3 GB): the installer installs them
+# from Flathub into the new system (online-update.sh of choutes-calamares-config).
 mkdir -p "${OUT}"
-lock="${WORK}/applications.lock"
-sudo bash "${ROOT}/scripts/prepare-flatpaks.sh" "${MANIFEST}" "${FLATPAK_ROOT}" "${lock}"
-# mkarchiso copies the profile without file modes and ownership, which would change the
-# checksums of the OSTree objects. The installation is therefore stored as an archive that
-# keeps them, and a pacman hook in the profile unpacks it inside the image.
-sudo mkdir -p "${PROFILE}/airootfs/var/lib"
-sudo tar --create --file "${PROFILE}/airootfs/var/lib/choutes-flatpak.tar.zst" \
-  --use-compress-program 'zstd -T0 -3' --xattrs --acls --numeric-owner \
-  -C "${FLATPAK_ROOT}/var/lib" flatpak
-sudo install -Dm644 "${lock}" "${PROFILE}/airootfs/usr/share/choutes/applications.lock"
+echo "==> Flatpak applications: from Flathub during the installation (not on the medium)"
 
 # The image version is the build date (YYYY.MM.DD). mkarchiso names the image after it and
 # adds IMAGE_VERSION to os-release; the installer shows VERSION_ID, which this hook adds
@@ -241,7 +233,7 @@ echo "==> Checking the image version"
 iso_file="${OUT}/choutes-project-${VERSION}-stable-x86_64.iso"
 [[ -f "${iso_file}" ]] || die "the image is not named after its version: ${iso_file} is missing"
 
-echo "==> Verifying the Flatpak installation inside the image file system"
+echo "==> Checking the image file system"
 mnt="$(mktemp -d)"
 sudo mount -o loop,ro "${WORK}/work/iso/arch/x86_64/airootfs.sfs" "${mnt}"
 verify_status=0
@@ -261,19 +253,13 @@ if ! grep -x "VERSION_ID=${VERSION}" "${mnt}/usr/lib/os-release" >/dev/null; the
 fi
 sudo test ! -e "${mnt}/etc/pacman.d/hooks/zz-choutes-image-version.hook" \
   || { echo "error: the image version hook was left in the image" >&2; verify_status=1; }
-if [[ "${QUALITY}" == release ]]; then
-  # Full check of every object; slow on an xz image, so only for release images.
-  sudo ostree fsck --repo="${mnt}/var/lib/flatpak/repo" --quiet || verify_status=1
-else
-  sudo ostree refs --repo="${mnt}/var/lib/flatpak/repo" >/dev/null || verify_status=1
-fi
-sudo env FLATPAK_SYSTEM_DIR="${mnt}/var/lib/flatpak" flatpak --system list --columns=application,branch,origin || verify_status=1
+# No bundled Flatpak installation on the medium.
+[[ -z "$(sudo ls -A "${mnt}/var/lib/flatpak/app" 2>/dev/null)" ]] || { echo "error: Flatpak applications are on the medium" >&2; verify_status=1; }
 sudo umount "${mnt}"
 rmdir "${mnt}"
 (( verify_status == 0 )) || die "the image did not pass its checks (see the messages above)"
 
 iso="${iso_file}"
-cp "${lock}" "${iso%.iso}.applications.lock"
 for image in "vmlinuz-${KERNEL}" "initramfs-${KERNEL}.img" "vmlinuz-${KERNEL_LTS}" "initramfs-${KERNEL_LTS}.img"; do
   [[ -f "${WORK}/work/iso/arch/boot/x86_64/${image}" ]] || die "missing on the image: ${image}"
 done

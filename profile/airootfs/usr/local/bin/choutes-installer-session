@@ -16,6 +16,9 @@ watch_tools() {
     case "${request%%-*}" in
       browser) setsid -f helium-browser --new-window >/dev/null 2>&1 ;;   # its start page, nothing more
       gparted) setsid -f gparted >/dev/null 2>&1 ;;
+      # Desktop: KWin shows the desktop of the live session (the installer comes back from the task bar).
+      desktop) busctl --user call org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component \
+                 invokeShortcut s "Show Desktop" >/dev/null 2>&1 ;;
     esac
   done
 }
