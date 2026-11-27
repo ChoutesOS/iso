@@ -43,7 +43,10 @@ if grep -q 'x86-64-v3 (supported' <<<"${levels}"; then
 elif grep -q 'x86-64-v2 (supported' <<<"${levels}"; then
   level=v2
 fi
-printf 'level=%s\n' "${level}" | sudo -n tee /run/choutes-cpu.conf >/dev/null || true
+# UEFI or BIOS, and the fixed date of the Arch repositories (System page of the installer).
+uefi=no; [ -d /sys/firmware/efi ] && uefi=yes
+snapdate="$(sed -n 's|^Server = .*/repos/\([0-9]\{4\}/[0-9]\{2\}/[0-9]\{2\}\)/.*|\1|p' /etc/pacman.d/choutes-snapshot 2>/dev/null | head -n 1)"
+printf 'level=%s\nuefi=%s\nsnapshot=%s\n' "${level}" "${uefi}" "${snapdate}" | sudo -n tee /run/choutes-cpu.conf >/dev/null || true
 
 # The files of the installation medium for the installer (/run/choutes/medium): the system image and
 # the kernel. When the medium was copied to memory, it is found again (it must stay plugged in).
