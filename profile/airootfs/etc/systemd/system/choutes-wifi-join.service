@@ -1,0 +1,8 @@
+[Unit]
+Description=Choutes Project installer: join a Wi-Fi network
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/choutes-wifi-join

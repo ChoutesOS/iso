@@ -27,9 +27,10 @@ PKG_REPO="${CHOUTES_PKG_REPO:-${ROOT}/../choutes-pkgs/out/x86_64}"
 LOCAL_REPO="${CHOUTES_LOCAL_REPO:-${ROOT}/../localrepo/x86_64}"
 WORK="${CHOUTES_WORK:-${HOME}/choutes-work/iso-build}"
 RELENG="/usr/share/archiso/configs/releng"
-# Default kernel of the image (the Choutes Project LTS kernel, built for every x86-64 processor) and
-# the Arch Linux LTS kernel, used by the compatibility mode. The names are the pkgbase of the kernel packages.
-KERNEL="linux-choutesproject-lts"
+# The kernel of the image: the Arch Linux LTS kernel only, for the installer (also in the compatibility
+# mode). The Choutes Project kernel chosen in the installer is installed from the internet; linux-lts is
+# not kept on the installed system. The names are the pkgbase of the kernel packages.
+KERNEL="linux-lts"
 KERNEL_LTS="linux-lts"
 PROFILE="${WORK}/profile"
 OUT="${WORK}/out"
@@ -112,7 +113,7 @@ mkdir -p "${CACHE}"
 sed -i "/^\[options\]/a CacheDir = ${CACHE}/" "${PROFILE}/pacman.conf"
 grep -q "^CacheDir = ${CACHE}/" "${PROFILE}/pacman.conf" || die "could not set the package cache"
 
-# Kernels: boot the Choutes Project kernel by default.
+# Kernels: boot the Arch Linux LTS kernel.
 for file in "${PROFILE}"/efiboot/loader/entries/*.conf "${PROFILE}"/syslinux/*.cfg "${PROFILE}"/grub/*.cfg; do
   [[ -f "${file}" ]] || continue
   sed -i -E -e "s#/vmlinuz-linux([[:space:]]|\$)#/vmlinuz-${KERNEL}\1#g" \
@@ -128,8 +129,8 @@ rm -f "${PROFILE}"/efiboot/loader/entries/*speech*.conf
 awk 'BEGIN{skip=0} /^LABEL /{skip=($0 ~ /speech/)} !skip' "${sys}" > "${sys}.new" && mv "${sys}.new" "${sys}"
 sed -i -E 's/^MENU LABEL .*(x86_64|%ARCH%).*BIOS.*/MENU LABEL Install Choutes Project/' "${sys}"
 
-# Compatibility mode: the Arch LTS kernel (linux-lts) with basic graphics (no kernel mode setting), for
-# computers or graphics cards that do not show the installer.
+# Compatibility mode: basic graphics (no kernel mode setting), for computers or graphics cards that do
+# not show the installer.
 sed -e "s#vmlinuz-${KERNEL}#vmlinuz-${KERNEL_LTS}#; s#initramfs-${KERNEL}\.img#initramfs-${KERNEL_LTS}.img#" \
     -e 's/^title .*/title    Install Choutes Project (compatibility mode, basic graphics)/' \
     -e 's/^sort-key .*/sort-key 01b/' -e '/^options / s/$/ nomodeset/' \
@@ -140,7 +141,7 @@ cat >> "${sys}" <<MENU
 
 LABEL choutes-compatibility
 TEXT HELP
-For computers or graphics cards that do not show the installer: basic graphics and the Arch LTS kernel (linux-lts).
+For computers or graphics cards that do not show the installer: basic graphics.
 ENDTEXT
 MENU LABEL Install Choutes Project (compatibility mode, basic graphics)
 LINUX /%INSTALL_DIR%/boot/%ARCH%/vmlinuz-${KERNEL_LTS}
@@ -148,13 +149,17 @@ INITRD /%INSTALL_DIR%/boot/%ARCH%/initramfs-${KERNEL_LTS}.img
 APPEND archisobasedir=%INSTALL_DIR% archisosearchuuid=%ARCHISO_UUID% %KERNEL_PARAMS% nomodeset
 MENU
 
-# Boot menu branding and boot splash; no kernel or udev messages before the splash.
+# Boot menu branding and boot splash; no kernel or udev messages before the splash. copytoram=n: the
+# medium stays mounted (the installer reads the system image and the kernel from it; with the image
+# copied to memory, archiso unmounts the medium).
 grep -rl "Arch Linux" "${PROFILE}/efiboot" "${PROFILE}/syslinux" "${PROFILE}/grub" 2>/dev/null \
   | xargs -r sed -i -e 's/Arch Linux install medium/Choutes Project/g' -e 's/Arch Linux/Choutes Project/g'
 for file in "${PROFILE}"/efiboot/loader/entries/*.conf "${PROFILE}"/syslinux/*.cfg; do
   [[ -f "${file}" ]] || continue
   sed -i -E '/archisobasedir/{/ splash/!s/$/ quiet splash loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0/}' "${file}"
+  sed -i -E '/archisobasedir/{/ copytoram=/!s/$/ copytoram=n/}' "${file}"
 done
+grep -q 'copytoram=n' "${entry}" || die "could not keep the medium mounted (copytoram=n) in ${entry}"
 initcpio="${PROFILE}/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
 sed -i -E '/^HOOKS=/ s/\budev\b/udev plymouth/' "${initcpio}"
 grep -q 'plymouth' "${initcpio}" || die "could not add the plymouth hook to ${initcpio}"

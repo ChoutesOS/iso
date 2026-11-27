@@ -155,11 +155,12 @@ X-KDE-autostart-phase=2
 EOF
 chown -R "${user}:${user}" "${home}"
 
-# The live session is only for the installation (pack 195): no file manager, terminal, or other
-# desktop applications for the live user, and the web browser shows web pages but cannot download,
-# upload, or open files. The installer runs as root and is not affected; the installed system is
-# copied from the medium itself, so none of this reaches it.
-for app in dolphin konsole kate kwrite systemsettings ark gwenview okular haruna spectacle \
+# The live session is only for the installation (pack 195): no file manager or other desktop
+# applications for the live user (the terminal stays: the Terminal button of the installer, pack
+# 204), and the web browser shows web pages but cannot download, upload, or open files. The
+# installer runs as root and is not affected; the installed system is copied from the medium
+# itself, so none of this reaches it.
+for app in dolphin kate kwrite systemsettings ark gwenview okular haruna spectacle \
            plasma-systemmonitor krunner kinfocenter btrfs-assistant gnome-disks; do
   if [ -e "/usr/bin/${app}" ]; then chmod 0700 "/usr/bin/${app}"; fi
 done

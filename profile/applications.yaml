@@ -35,6 +35,7 @@ flatpak:
     - {name: Okular, id: org.kde.okular, remote: flathub, branch: stable, mandatory: true, purpose: Document viewer}
     - {name: KCalc, id: org.kde.kcalc, remote: flathub, branch: stable, mandatory: true, purpose: Calculator}
     - {name: GNOME Boxes, id: org.gnome.Boxes, remote: flathub, branch: stable, mandatory: true, purpose: Virtual machines}
+    - {name: Mission Center, id: io.missioncenter.MissionCenter, remote: flathub, branch: stable, mandatory: true, purpose: Task manager (processes, performance, and services)}
   extensions:
     # One branch for every freedesktop runtime version that the bundled applications use.
     - {name: MangoHud Vulkan layer, id: org.freedesktop.Platform.VulkanLayer.MangoHud, remote: flathub, branch: match-runtime, mandatory: true, purpose: Performance overlay for Flatpak games}
@@ -67,10 +68,9 @@ native:
   groups:
     base:
       - base
-      - linux-choutesproject-lts
-      - linux-choutesproject-lts-headers
       - linux-lts
       - linux-firmware
+      - usb_modeswitch
       - amd-ucode
       - intel-ucode
       - sof-firmware
@@ -165,7 +165,6 @@ native:
       - kde-gtk-config
       - breeze
       - breeze-gtk
-      - plasma-systemmonitor
       - plasma-firewall
       - xdg-desktop-portal
       - xdg-desktop-portal-kde

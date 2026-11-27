@@ -16,6 +16,7 @@ watch_tools() {
     case "${request%%-*}" in
       browser) setsid -f helium-browser --new-window >/dev/null 2>&1 ;;   # its start page, nothing more
       gparted) setsid -f gparted >/dev/null 2>&1 ;;
+      terminal) setsid -f konsole --workdir "${HOME}" >/dev/null 2>&1 ;;
     esac
   done
 }

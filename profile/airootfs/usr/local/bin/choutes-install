@@ -4,9 +4,11 @@
 #   - Graphics: Choutes Project supports AMD and Intel graphics. A computer with only NVIDIA
 #     graphics cannot be installed (a message says so); a laptop with Intel or AMD graphics and
 #     an NVIDIA chip gets a notice and can be installed (it uses the Intel or AMD graphics).
+#   - The installation medium: choutes-medium links the system image and the kernel in
+#     /run/choutes/medium (also when the medium was copied to memory).
 #   - Processor: the level of the processor (from glibc) is written to /run/choutes-cpu.conf.
 #     x86-64-v3 processors use the modern Choutes kernel, which is downloaded during the
-#     installation, so the installer's Network page does not allow an offline installation.
+#     installation; the Kernel page of the installer recommends it.
 # The internet connection is chosen inside the installer (Network page).
 set -u
 TITLE="Choutes Project Installer"
@@ -42,6 +44,17 @@ elif grep -q 'x86-64-v2 (supported' <<<"${levels}"; then
   level=v2
 fi
 printf 'level=%s\n' "${level}" | sudo -n tee /run/choutes-cpu.conf >/dev/null || true
+
+# The files of the installation medium for the installer (/run/choutes/medium): the system image and
+# the kernel. When the medium was copied to memory, it is found again (it must stay plugged in).
+if ! problem="$(sudo -n /usr/local/bin/choutes-medium 2>&1)"; then
+  kdialog --title "${TITLE}" --icon dialog-error --error "The installation medium could not be read.
+
+Keep the USB drive with Choutes Project plugged in, then open the installer again.
+
+${problem}"
+  exit 1
+fi
 
 # The installer runs as root. Start it with the Plasma integration so that it uses the
 # Choutes Project colours, fonts, icons, and the Bibata cursor of /etc/xdg instead of the plain Qt look.

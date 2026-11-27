@@ -28,6 +28,8 @@ file_permissions=(
   ["/root/.config/gtk-3.0/gtk.css"]="0:0:644"
   ["/usr/local/bin/choutes-live-setup"]="0:0:755"
   ["/usr/local/bin/choutes-install"]="0:0:755"
+  ["/usr/local/bin/choutes-wifi-join"]="0:0:755"
+  ["/usr/local/bin/choutes-medium"]="0:0:755"
   ["/usr/local/bin/choutes-installer-session"]="0:0:755"
   ["/usr/local/bin/choutes-remove-medium"]="0:0:755"
 )

@@ -1,0 +1,10 @@
+[Unit]
+Description=Choutes Project installer: Wi-Fi requests of the Network page
+
+[Path]
+PathExists=/run/choutes-wifi/request.conf
+MakeDirectory=yes
+DirectoryMode=0700
+
+[Install]
+WantedBy=multi-user.target

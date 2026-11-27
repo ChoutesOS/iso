@@ -1,0 +1,45 @@
+#!/usr/bin/bash
+# Choutes Project installation medium (root, started by choutes-install before the installer):
+# links the files of the medium that the installer needs in /run/choutes/medium:
+#   airootfs.sfs  the system image (unpackfs.conf of the installer)
+#   boot/         the kernel of the medium (shellprocess-kernel.conf of the installer)
+# The medium is normally mounted at /run/archiso/bootmnt. When archiso copied the system image to
+# memory (copytoram), that folder is gone: the image in memory is used, and the medium is mounted
+# again, read-only, for the kernel. Fails with a short message when something is missing.
+set -u
+out=/run/choutes/medium
+arg() { tr ' ' '\n' </proc/cmdline | sed -n "s/^$1=//p" | head -n 1; }
+base="$(arg archisobasedir)"; base="${base:-arch}"
+uuid="$(arg archisosearchuuid)"
+label="$(arg archisolabel)"
+
+medium=""
+if [[ -d "/run/archiso/bootmnt/${base}" ]]; then
+  medium=/run/archiso/bootmnt
+else
+  dev=""
+  if [[ -n "${uuid}" && -e "/dev/disk/by-uuid/${uuid}" ]]; then
+    dev="/dev/disk/by-uuid/${uuid}"
+  elif [[ -n "${label}" && -e "/dev/disk/by-label/${label}" ]]; then
+    dev="/dev/disk/by-label/${label}"
+  fi
+  if [[ -n "${dev}" ]]; then
+    mkdir -p /run/choutes/bootmnt
+    mountpoint -q /run/choutes/bootmnt || mount -o ro "${dev}" /run/choutes/bootmnt 2>/dev/null
+    [[ -d "/run/choutes/bootmnt/${base}" ]] && medium=/run/choutes/bootmnt
+  fi
+fi
+
+sfs=""
+for f in "${medium:+${medium}/${base}/x86_64/airootfs.sfs}" /run/archiso/copytoram/airootfs.sfs; do
+  if [[ -n "${f}" && -f "${f}" ]]; then sfs="${f}"; break; fi
+done
+[[ -n "${sfs}" ]] || { echo "The system image (airootfs.sfs) was not found."; exit 1; }
+kernels="${medium:+${medium}/${base}/boot/x86_64}"
+[[ -n "${kernels}" && -f "${kernels}/vmlinuz-linux-lts" ]] || { echo "The kernel of the medium was not found."; exit 1; }
+
+rm -rf "${out}"
+mkdir -p "${out}"
+ln -s "${sfs}" "${out}/airootfs.sfs"
+ln -s "${kernels}" "${out}/boot"
+echo "medium: ${sfs}; kernel: ${kernels}"

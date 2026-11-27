@@ -1,0 +1,127 @@
+#!/usr/bin/bash
+# Choutes Project installation medium (root, choutes-wifi-join.path): joins the Wi-Fi network that
+# the Network page of the installer asks for in /run/choutes-wifi/request.conf, and answers in
+# /run/choutes-wifi/result.conf (id and status: ok, wrong, notfound, or failed).
+#   action=join  a new network: a profile is written for the whole system (the password is stored
+#                in it, so no secret agent is needed) and started; a network that offers WPA2 and
+#                WPA3 is tried with WPA2 first, then WPA3. Older profiles of the network are removed.
+#   action=up    a saved network is started again.
+# The name, the password, and the device come as hexadecimal UTF-8. The request is removed at once,
+# and the password never appears on a command line. A profile that did not connect is removed.
+set -u
+dir=/run/choutes-wifi
+req="${dir}/request.conf"
+[[ -f "${req}" ]] || exit 0
+umask 077
+val() { sed -n "s/^$1=//p" "${req}" | head -n 1 | tr -d '"\r'; }
+id="$(val id)"; action="$(val action)"; ssid_hex="$(val ssid)"; pw_hex="$(val password)"; dev_hex="$(val device)"
+rm -f "${req}" "${req}.lock"
+
+answer() {
+  printf '[General]\nid=%s\nstatus=%s\n' "${id}" "$1" > "${dir}/result.conf.new" && mv -f "${dir}/result.conf.new" "${dir}/result.conf"
+  echo "choutes-wifi-join: ${action}: $1"
+  exit 0
+}
+ishex() { [[ "$1" =~ ^([0-9a-f][0-9a-f])*$ ]]; }
+unhex() { printf '%b' "$(sed 's/../\\x&/g' <<<"$1")"; }
+[[ "${id}" =~ ^[0-9]+$ ]] || exit 0
+ishex "${ssid_hex}" && ishex "${pw_hex}" && ishex "${dev_hex}" && [[ -n "${ssid_hex}" ]] || answer failed
+ssid="$(unhex "${ssid_hex}")"
+password="$(unhex "${pw_hex}")"
+device_path="$(unhex "${dev_hex}")"
+
+# The interface of the device (for example wlan0), when the page gave one.
+iface=""
+if [[ "${device_path}" == /org/freedesktop/NetworkManager/Devices/* ]]; then
+  iface="$(busctl get-property org.freedesktop.NetworkManager "${device_path}" org.freedesktop.NetworkManager.Device Interface 2>/dev/null \
+    | sed -n 's/^s "\(.*\)"$/\1/p')"
+fi
+ifargs=(); [[ -n "${iface}" ]] && ifargs=(ifname "${iface}")
+
+# The Wi-Fi profiles of this network (UUIDs).
+profiles() {
+  local uuid type name
+  while IFS=: read -r uuid type; do
+    [[ "${type}" == 802-11-wireless ]] || continue
+    name="$(nmcli -g 802-11-wireless.ssid connection show uuid "${uuid}" 2>/dev/null)"
+    name="${name//\\:/:}"; name="${name//\\\\/\\}"
+    [[ "${name}" == "${ssid}" ]] && echo "${uuid}"
+  done < <(nmcli -t -f UUID,TYPE connection show 2>/dev/null)
+}
+# Why a try failed, from the message of nmcli.
+reason() {
+  if grep -qiE 'secrets were required|no-secrets|no secrets|supplicant|802\.1x|password' <<<"$1"; then echo wrong
+  elif grep -qiE 'not found|no network with|could not be found' <<<"$1"; then echo notfound
+  else echo failed; fi
+}
+# A value of a keyfile, escaped the way NetworkManager reads it.
+kf() {
+  local v="$1"
+  v="${v//\\/\\\\}"; v="${v//$'\n'/\\n}"; v="${v//$'\t'/\\t}"; v="${v//$'\r'/\\r}"
+  [[ "${v}" == " "* ]] && v="\\s${v:1}"
+  printf '%s' "${v}"
+}
+
+if [[ "${action}" == up ]]; then
+  uuid="$(profiles | head -n 1)"
+  [[ -n "${uuid}" ]] || answer notfound
+  if out="$(nmcli --wait 45 connection up uuid "${uuid}" "${ifargs[@]}" 2>&1)"; then answer ok; fi
+  why="$(reason "${out}")"
+  # A saved password that no longer works is removed, so the page asks for it again.
+  [[ "${why}" == wrong ]] && nmcli connection delete uuid "${uuid}" >/dev/null 2>&1
+  answer "${why}"
+fi
+[[ "${action}" == join ]] || answer failed
+
+# The security of the network, from a fresh scan (terse output: the name may contain "\:").
+nmcli device wifi rescan "${ifargs[@]}" >/dev/null 2>&1 && sleep 2
+security=""; found=0
+while IFS= read -r line; do
+  sec="${line##*:}"
+  name="${line%:*}"
+  name="${name//\\:/:}"; name="${name//\\\\/\\}"
+  if [[ "${name}" == "${ssid}" ]]; then security="${sec}"; found=1; break; fi
+done < <(nmcli -t -f SSID,SECURITY device wifi list --rescan no "${ifargs[@]}" 2>/dev/null)
+(( found )) || answer notfound
+[[ "${security}" == *802.1X* ]] && answer failed      # enterprise networks: not here
+
+tries=()
+if [[ -z "${security}" || "${security}" == "--" ]]; then tries=(none)
+elif [[ "${security}" == *OWE* ]]; then tries=(owe)
+elif [[ "${security}" == *WEP* ]]; then tries=(wep)
+else
+  [[ "${security}" == *WPA1* || "${security}" == *WPA2* ]] && tries+=(wpa-psk)
+  [[ "${security}" == *WPA3* ]] && tries+=(sae)
+  (( ${#tries[@]} )) || tries=(wpa-psk)
+fi
+if [[ "${tries[0]}" != none && "${tries[0]}" != owe && -z "${password}" ]]; then answer wrong; fi
+
+# Older profiles of this network go (a wrong password must not be used again).
+for old in $(profiles); do nmcli connection delete uuid "${old}" >/dev/null 2>&1; done
+
+ssid_bytes="$(printf '%s' "${ssid}" | od -An -tu1 -v | tr -s ' \n' ';' | sed 's/^;//')"
+why=failed
+for mgmt in "${tries[@]}"; do
+  uuid="$(cat /proc/sys/kernel/random/uuid)"
+  file="/etc/NetworkManager/system-connections/choutes-${uuid}.nmconnection"
+  {
+    printf '[connection]\nid=%s\nuuid=%s\ntype=wifi\nautoconnect=true\n' "$(kf "${ssid}")" "${uuid}"
+    printf '\n[wifi]\nmode=infrastructure\nssid=%s\n' "${ssid_bytes}"
+    case "${mgmt}" in
+      none) ;;
+      owe) printf '\n[wifi-security]\nkey-mgmt=owe\n' ;;
+      wep)
+        type=2; case "${#password}" in 5|13|10|26) type=1 ;; esac
+        printf '\n[wifi-security]\nkey-mgmt=none\nwep-tx-keyidx=0\nwep-key-type=%s\nwep-key0=%s\n' "${type}" "$(kf "${password}")" ;;
+      *) printf '\n[wifi-security]\nkey-mgmt=%s\npsk=%s\n' "${mgmt}" "$(kf "${password}")" ;;
+    esac
+    printf '\n[ipv4]\nmethod=auto\n\n[ipv6]\nmethod=auto\n'
+  } > "${file}"
+  chmod 600 "${file}"
+  if ! nmcli connection load "${file}" >/dev/null 2>&1; then rm -f "${file}"; continue; fi
+  if out="$(nmcli --wait 45 connection up uuid "${uuid}" "${ifargs[@]}" 2>&1)"; then answer ok; fi
+  why="$(reason "${out}")"
+  echo "choutes-wifi-join: ${mgmt}: ${out}" | sed 's/^/  /'
+  nmcli connection delete uuid "${uuid}" >/dev/null 2>&1; rm -f "${file}"
+done
+answer "${why}"
