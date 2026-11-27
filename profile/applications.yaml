@@ -63,7 +63,6 @@ native:
     - {base: ckbcomp, version: 1.249-1, packages: [ckbcomp]}
     - {base: helium-browser-bin, version: 0.20.3.1-1, packages: [helium-browser-bin]}
     - {base: paru-bin, version: 2.2.0-1, packages: [paru-bin]}
-    - {base: bibata-cursor-theme-bin, version: 2.0.7-1, packages: [bibata-cursor-theme-bin]}
 
   groups:
     base:
@@ -255,7 +254,6 @@ native:
       - inter-font
       - ttf-jetbrains-mono
       - papirus-icon-theme
-      - bibata-cursor-theme-bin
     applications:
       - flatpak
       - helium-browser-bin
@@ -278,6 +276,7 @@ native:
       - choutes-branding
       - choutes-wallpapers
       - choutes-plasma-theme
+      - choutes-cursors
       - choutes-settings
       - choutes-calamares-config
       - choutes-welcome
