@@ -56,6 +56,28 @@ ${problem}"
   exit 1
 fi
 
+# The screen of a virtual machine often gets its final size a few seconds after the session starts;
+# Calamares sizes its sidebar once, at its start (narrow below 1024 pixels). Wait up to 12 seconds
+# until the width is 1024 pixels or more, or has stopped changing (pack 211).
+screen_width() {
+  local w=""
+  command -v xrandr >/dev/null && w="$(xrandr --current 2>/dev/null | sed -n 's/.* current \([0-9]\+\) x .*/\1/p' | head -n 1)"
+  [ -z "${w}" ] && command -v xdpyinfo >/dev/null && w="$(xdpyinfo 2>/dev/null | sed -n 's/.*dimensions: *\([0-9]\+\)x.*/\1/p' | head -n 1)"
+  [ -z "${w}" ] && command -v kscreen-doctor >/dev/null && w="$(kscreen-doctor -o 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' \
+    | sed -n 's/.*Geometry: *-\?[0-9]*,-\?[0-9]* \([0-9]\+\)x.*/\1/p' | sort -n | tail -n 1)"
+  echo "${w:-0}"
+}
+last=""; same=0
+for i in $(seq 1 24); do
+  w="$(screen_width)"
+  [ "${w}" -ge 1024 ] 2>/dev/null && break
+  [ "${w}" = "0" ] && break                 # no way to read the size: start at once
+  if [ "${w}" = "${last}" ]; then same=$((same + 1)); else same=0; fi
+  [ "${same}" -ge 6 ] && break              # the same size for 3 seconds: a small screen
+  last="${w}"
+  sleep 0.5
+done
+
 # The installer runs as root. Start it with the Plasma integration so that it uses the
 # Choutes Project colours, fonts, icons, and the Bibata cursor of /etc/xdg instead of the plain Qt look.
 pkexec env DISPLAY="${DISPLAY:-}" XAUTHORITY="${XAUTHORITY:-}" QT_QPA_PLATFORM=xcb \
