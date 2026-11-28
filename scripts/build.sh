@@ -158,7 +158,12 @@ for file in "${PROFILE}"/efiboot/loader/entries/*.conf "${PROFILE}"/syslinux/*.c
   [[ -f "${file}" ]] || continue
   sed -i -E '/archisobasedir/{/ splash/!s/$/ quiet splash loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0/}' "${file}"
   sed -i -E '/archisobasedir/{/ copytoram=/!s/$/ copytoram=n/}' "${file}"
+  # Old AMD graphics (GCN 1.0 and 1.1: Radeon HD 7000, R5 340X, R7 240, R9 270 and others) use the
+  # amdgpu driver, as with kernel 6.19 and newer: with the radeon driver of the LTS kernel the
+  # picture of KDE Plasma was garbled on some of them (pack 229). Not in compatibility mode.
+  sed -i -E '/archisobasedir/{/ nomodeset/!{/ amdgpu\.si_support=/!s/$/ radeon.si_support=0 amdgpu.si_support=1 radeon.cik_support=0 amdgpu.cik_support=1/}}' "${file}"
 done
+grep -q 'amdgpu.si_support=1' "${entry}" || die "could not set the amdgpu driver for old AMD graphics in ${entry}"
 grep -q 'copytoram=n' "${entry}" || die "could not keep the medium mounted (copytoram=n) in ${entry}"
 initcpio="${PROFILE}/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
 sed -i -E '/^HOOKS=/ s/\budev\b/udev plymouth/' "${initcpio}"
