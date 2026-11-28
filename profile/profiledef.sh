@@ -14,7 +14,7 @@ bootmodes=('bios.syslinux'
 pacman_conf="pacman.conf"
 airootfs_image_type="squashfs"
 if [[ "${CHOUTES_ISO_QUALITY:-fast}" == "release" ]]; then
-  airootfs_image_tool_options=('-comp' 'xz' '-Xbcj' 'x86' '-b' '1M' '-Xdict-size' '1M')
+  airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '19' '-b' '1M')
 else
   airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '12' '-b' '1M')
 fi
