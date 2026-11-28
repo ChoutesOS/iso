@@ -79,7 +79,8 @@ find "${PROFILE}/airootfs/etc/systemd/system" \( -name 'systemd-networkd*' -o -n
   -exec rm -rf {} + 2>/dev/null || true
 
 cp -a "${ROOT}/profile/airootfs/." "${PROFILE}/airootfs/"
-# The bundled Flatpak archive is gone (the installer installs from Flathub): its unpack hook is not needed.
+# The main Flatpak applications are on the medium (pack 230): an archive that a pacman hook unpacks into
+# /var/lib/flatpak when the image is made (the hook removes itself, see below).
 rm -f "${PROFILE}/airootfs/etc/pacman.d/hooks/50-choutes-flatpak.hook"
 python3 "${ROOT}/scripts/manifest.py" "${MANIFEST}" packages > "${PROFILE}/packages.x86_64"
 # OCR data in English (something needs one language of tesseract; pacman would pick Afrikaans).
@@ -201,10 +202,11 @@ while read -r pkg; do
 done < "${PROFILE}/packages.x86_64"
 (( missing == 0 )) || die "some packages were not found; fix profile/packages.x86_64"
 
-# The Flatpak applications are not on the medium (it stays 2 to 3 GB): the installer installs them
-# from Flathub into the new system (online-update.sh of choutes-calamares-config).
+# The main Flatpak applications are on the medium (bundled: true in applications.yaml: ProtonPlus, Faugus
+# Launcher, Haruna, Gwenview, Okular, and more), so that the installer does not download them; the
+# others come from Flathub during or after the installation (online-update.sh of
+# choutes-calamares-config).
 mkdir -p "${OUT}"
-echo "==> Flatpak applications: from Flathub during the installation (not on the medium)"
 
 # The image version is the build date (YYYY.MM.DD). mkarchiso names the image after it and
 # adds IMAGE_VERSION to os-release; the installer shows VERSION_ID, which this hook adds
@@ -232,6 +234,31 @@ echo "==> Image version ${VERSION}"
 # An earlier test image of the same day has the same name; it is replaced.
 rm -f "${OUT}/choutes-project-${VERSION}-stable-x86_64.iso" "${OUT}/choutes-project-${VERSION}-stable-x86_64.iso.sha256" \
       "${OUT}/choutes-project-${VERSION}-stable-x86_64.applications.lock"
+
+echo "==> Flatpak applications on the medium"
+lock="${OUT}/choutes-project-${VERSION}-stable-x86_64.applications.lock"
+sudo env CHOUTES_BUNDLED_ONLY=1 bash "${ROOT}/scripts/prepare-flatpaks.sh" "${MANIFEST}" "${FLATPAK_ROOT}" "${lock}" \
+  || die "the Flatpak applications for the medium could not be prepared"
+sudo install -d "${PROFILE}/airootfs/var/lib"
+sudo tar --zstd -cpf "${PROFILE}/airootfs/var/lib/choutes-flatpak.tar.zst" -C "${FLATPAK_ROOT}/var/lib/flatpak" . \
+  || die "the Flatpak applications could not be packed"
+sudo tee "${PROFILE}/airootfs/etc/pacman.d/hooks/50-choutes-flatpak.hook" >/dev/null <<'HOOK'
+# remove from airootfs!
+# Unpacks the main Flatpak applications of Choutes Project into the image.
+
+[Trigger]
+Operation = Install
+Type = Package
+Target = flatpak
+
+[Action]
+Description = Unpacking the Flatpak applications of Choutes Project...
+When = PostTransaction
+Depends = tar
+Depends = zstd
+Exec = /bin/sh -c "test -f /var/lib/choutes-flatpak.tar.zst && mkdir -p /var/lib/flatpak && tar --zstd -xpf /var/lib/choutes-flatpak.tar.zst --numeric-owner -C /var/lib/flatpak && rm -f /var/lib/choutes-flatpak.tar.zst"
+HOOK
+du -h "${PROFILE}/airootfs/var/lib/choutes-flatpak.tar.zst" | cut -f1 | sed 's/^/    packed: /'
 
 echo "==> Building the ISO (${QUALITY} compression)"
 # Packages of the Choutes Project repository are rebuilt with the same version; a cached copy of an
@@ -274,8 +301,12 @@ if ! grep -x "VERSION_ID=${VERSION}" "${mnt}/usr/lib/os-release" >/dev/null; the
 fi
 sudo test ! -e "${mnt}/etc/pacman.d/hooks/zz-choutes-image-version.hook" \
   || { echo "error: the image version hook was left in the image" >&2; verify_status=1; }
-# No bundled Flatpak installation on the medium.
-[[ -z "$(sudo ls -A "${mnt}/var/lib/flatpak/app" 2>/dev/null)" ]] || { echo "error: Flatpak applications are on the medium" >&2; verify_status=1; }
+# The main Flatpak applications are on the medium, unpacked (the archive and its hook are gone).
+sudo test ! -e "${mnt}/etc/pacman.d/hooks/50-choutes-flatpak.hook" \
+  || { echo "error: the Flatpak unpack hook was left in the image" >&2; verify_status=1; }
+while read -r id; do
+  sudo test -d "${mnt}/var/lib/flatpak/app/${id}" || { echo "error: ${id} is not on the medium" >&2; verify_status=1; }
+done < <(CHOUTES_BUNDLED_ONLY=1 python3 "${ROOT}/scripts/manifest.py" "${MANIFEST}" flatpaks | awk '{print $1}')
 sudo umount "${mnt}"
 rmdir "${mnt}"
 (( verify_status == 0 )) || die "the image did not pass its checks (see the messages above)"

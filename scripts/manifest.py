@@ -11,6 +11,7 @@ Usage: manifest.py MANIFEST COMMAND
   json       installer verification data (JSON)
 """
 import json
+import os
 import sys
 
 import yaml
@@ -58,7 +59,11 @@ def main():
         for r in fp["remotes"]:
             print(r["name"], r["url"])
     elif cmd == "flatpaks":
+        # CHOUTES_BUNDLED_ONLY=1: only the applications that are on the installation medium.
+        only = os.environ.get("CHOUTES_BUNDLED_ONLY") == "1"
         for a in fp["applications"]:
+            if only and not a.get("bundled"):
+                continue
             print(a["id"], a["branch"], a.get("flatpakref") or a["remote"])
     elif cmd == "extensions":
         for e in fp["extensions"]:
@@ -68,7 +73,8 @@ def main():
     elif cmd == "json":
         out = {
             "flatpak": [
-                {"name": a["name"], "id": a["id"], "kind": "app", "mandatory": a["mandatory"]}
+                {"name": a["name"], "id": a["id"], "kind": "app", "mandatory": a["mandatory"],
+                 "bundled": bool(a.get("bundled"))}
                 for a in fp["applications"]
             ] + [
                 {"name": e["name"], "id": e["id"], "kind": "runtime", "mandatory": e["mandatory"]}

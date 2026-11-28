@@ -21,21 +21,21 @@ flatpak:
     - name: flathub
       url: https://dl.flathub.org/repo/flathub.flatpakrepo
   applications:
-    - {name: Faugus Launcher, id: io.github.Faugus.faugus-launcher, remote: flathub, branch: stable, mandatory: true, purpose: Game launcher}
-    - {name: ProtonPlus, id: com.vysp3r.ProtonPlus, remote: flathub, branch: stable, mandatory: true, purpose: Proton and Wine version manager}
-    - {name: Flatseal, id: com.github.tchx84.Flatseal, remote: flathub, branch: stable, mandatory: true, purpose: Flatpak permissions}
+    - {name: Faugus Launcher, id: io.github.Faugus.faugus-launcher, remote: flathub, branch: stable, mandatory: true, purpose: Game launcher, bundled: true}
+    - {name: ProtonPlus, id: com.vysp3r.ProtonPlus, remote: flathub, branch: stable, mandatory: true, purpose: Proton and Wine version manager, bundled: true}
+    - {name: Flatseal, id: com.github.tchx84.Flatseal, remote: flathub, branch: stable, mandatory: true, purpose: Flatpak permissions, bundled: true}
     - {name: Prism Launcher, id: org.prismlauncher.PrismLauncher, remote: flathub, branch: stable, mandatory: true, purpose: Minecraft launcher}
     - {name: Sober, id: org.vinegarhq.Sober, remote: flathub, branch: stable, mandatory: true, purpose: Roblox client}
     - {name: Spotify, id: com.spotify.Client, remote: flathub, branch: stable, mandatory: true, purpose: Music streaming}
     - {name: ZapZap, id: com.rtosta.zapzap, remote: flathub, branch: stable, mandatory: true, purpose: WhatsApp client}
-    - {name: Gwenview, id: org.kde.gwenview, remote: flathub, branch: stable, mandatory: true, purpose: Image viewer}
+    - {name: Gwenview, id: org.kde.gwenview, remote: flathub, branch: stable, mandatory: true, purpose: Image viewer, bundled: true}
     - {name: ONLYOFFICE, id: org.onlyoffice.desktopeditors, remote: flathub, branch: stable, mandatory: true, purpose: Office suite}
     - {name: qBittorrent, id: org.qbittorrent.qBittorrent, remote: flathub, branch: stable, mandatory: true, purpose: Torrent client}
-    - {name: Haruna, id: org.kde.haruna, remote: flathub, branch: stable, mandatory: true, purpose: Video player}
-    - {name: Okular, id: org.kde.okular, remote: flathub, branch: stable, mandatory: true, purpose: Document viewer}
-    - {name: KCalc, id: org.kde.kcalc, remote: flathub, branch: stable, mandatory: true, purpose: Calculator}
+    - {name: Haruna, id: org.kde.haruna, remote: flathub, branch: stable, mandatory: true, purpose: Video player, bundled: true}
+    - {name: Okular, id: org.kde.okular, remote: flathub, branch: stable, mandatory: true, purpose: Document viewer, bundled: true}
+    - {name: KCalc, id: org.kde.kcalc, remote: flathub, branch: stable, mandatory: true, purpose: Calculator, bundled: true}
     - {name: GNOME Boxes, id: org.gnome.Boxes, remote: flathub, branch: stable, mandatory: true, purpose: Virtual machines}
-    - {name: Mission Center, id: io.missioncenter.MissionCenter, remote: flathub, branch: stable, mandatory: true, purpose: Task manager (processes, performance, and services)}
+    - {name: Mission Center, id: io.missioncenter.MissionCenter, remote: flathub, branch: stable, mandatory: true, purpose: Task manager (processes, performance, and services), bundled: true}
   extensions:
     # One branch for every freedesktop runtime version that the bundled applications use.
     - {name: MangoHud Vulkan layer, id: org.freedesktop.Platform.VulkanLayer.MangoHud, remote: flathub, branch: match-runtime, mandatory: true, purpose: Performance overlay for Flatpak games}
