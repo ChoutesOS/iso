@@ -1,0 +1,36 @@
+#!/usr/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# The Terminal of the Choutes Project installer: network checks only (CHOUTES-REQUIREMENTS v4,
+# B-37). Nothing can be installed or started from it, and the installer cannot be stopped:
+# only the commands below run, one at a time, without the features of a shell (no ; & | < > $ `).
+ALLOWED=(ping tracepath ip nmcli networkctl resolvectl iw rfkill lsusb lspci host nslookup dig)
+allowed() { local c; for c in "${ALLOWED[@]}"; do [[ "$1" == "${c}" ]] && return 0; done; return 1; }
+help() {
+  echo "Network checks of the installation medium. You can use:"
+  local c
+  for c in "${ALLOWED[@]}"; do command -v "${c}" >/dev/null 2>&1 && printf '  %s\n' "${c}"; done
+  echo "  help, clear, exit"
+  echo "Examples:  ping -c 4 archlinux.org     ip address     nmcli device wifi list"
+}
+trap 'echo' INT
+echo "Choutes Project installer: network checks. Type help for the commands."
+while true; do
+  IFS= read -r -e -p "choutes $ " line || break
+  [[ -n "${line// /}" ]] || continue
+  history -s -- "${line}"
+  if [[ "${line}" == *[\;\&\|\<\>\`\$\\]* ]]; then
+    echo "Only one command, without ; & | < > \` \$ or \\."
+    continue
+  fi
+  read -r -a words <<<"${line}"
+  case "${words[0]}" in
+    exit|quit|logout) break ;;
+    help) help; continue ;;
+    clear) clear; continue ;;
+  esac
+  if allowed "${words[0]}" && command -v "${words[0]}" >/dev/null 2>&1; then
+    "${words[@]}"
+  else
+    echo "${words[0]}: not available here. This terminal is for network checks only; type help."
+  fi
+done

@@ -32,4 +32,5 @@ file_permissions=(
   ["/usr/local/bin/choutes-medium"]="0:0:755"
   ["/usr/local/bin/choutes-installer-session"]="0:0:755"
   ["/usr/local/bin/choutes-remove-medium"]="0:0:755"
+  ["/usr/local/bin/choutes-live-shell"]="0:0:755"
 )

@@ -16,10 +16,20 @@ watch_tools() {
     case "${request%%-*}" in
       browser) setsid -f helium-browser --new-window >/dev/null 2>&1 ;;   # its start page, nothing more
       gparted) setsid -f gparted >/dev/null 2>&1 ;;
-      terminal) setsid -f konsole --workdir "${HOME}" >/dev/null 2>&1 ;;
+      terminal) setsid -f konsole --profile Choutes-Installer --hide-menubar --workdir "${HOME}" >/dev/null 2>&1 ;;
     esac
   done
 }
+# The Terminal button: Konsole with network checks only (choutes-live-shell); new tabs and windows
+# use the same profile, so nothing else can be started from it.
+setup_terminal() {
+  local dir="${HOME}/.local/share/konsole"
+  mkdir -p "${dir}"
+  printf '[General]\nCommand=/usr/local/bin/choutes-live-shell\nName=Choutes-Installer\nParent=FALLBACK/\n' \
+    > "${dir}/Choutes-Installer.profile"
+  kwriteconfig6 --file konsolerc --group "Desktop Entry" --key DefaultProfile Choutes-Installer.profile 2>/dev/null || true
+}
+setup_terminal
 watch_tools &
 
 while true; do
