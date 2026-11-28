@@ -276,6 +276,7 @@ native:
       - choutes-branding
       - choutes-wallpapers
       - choutes-plasma-theme
+      - plasma-workspace-wallpapers
       - choutes-cursors
       - choutes-settings
       - choutes-calamares-config
