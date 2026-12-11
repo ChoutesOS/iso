@@ -22,6 +22,20 @@ def load(path):
         data = yaml.safe_load(f)
     if data.get("version") != 1:
         sys.exit("unsupported manifest version")
+    # An empty list in the file (a key with only a comment under it) is read as an empty list.
+    fp = data.get("flatpak") or {}
+    for key in ("remotes", "applications", "extensions", "languages"):
+        if fp.get(key) is None:
+            fp[key] = []
+    data["flatpak"] = fp
+    native = data.get("native") or {}
+    for key in ("applications", "aur"):
+        if native.get(key) is None:
+            native[key] = []
+    if native.get("groups") is None:
+        native["groups"] = {}
+    native["groups"] = {g: (names or []) for g, names in native["groups"].items()}
+    data["native"] = native
     return data
 
 

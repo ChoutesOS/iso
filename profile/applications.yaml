@@ -26,7 +26,7 @@ flatpak:
     - {name: Haruna, id: org.kde.haruna, remote: flathub, branch: stable, mandatory: true, purpose: Video player, bundled: true}
     - {name: KCalc, id: org.kde.kcalc, remote: flathub, branch: stable, mandatory: true, purpose: Calculator, bundled: true}
     - {name: Mission Center, id: io.missioncenter.MissionCenter, remote: flathub, branch: stable, mandatory: true, purpose: Task manager (processes, performance, and services), bundled: true}
-  extensions:
+  extensions: []
     # One branch for every freedesktop runtime version that the bundled applications use.
 
 native:
@@ -137,6 +137,7 @@ native:
       - efibootmgr
       - sbsigntools
       - mokutil
+      - shim-signed
       - memtest86+
       - memtest86+-efi
       - os-prober
