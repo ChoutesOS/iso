@@ -66,7 +66,7 @@ Images are named after their build date and channel, for example `choutes-2026.1
 
 ## Kernels
 
-The image boots `linux-choutesproject-lts`, the Choutes Project LTS kernel built for every x86-64 processor ([linux-choutesproject](https://github.com/Choutes-Project/linux-choutesproject)). The Arch Linux LTS kernel (`linux-lts`) is used by the compatibility mode of the boot menu. On x86-64-v3 processors the installation needs the internet and installs `linux-choutesproject`, which becomes the default; both LTS kernels stay installed.
+The image boots `linux-lts` of Arch Linux; the installer installs ChoutesOS Modern or ChoutesOS LTS ([choutesos-kernel](https://github.com/ChoutesOS/choutesos-kernel)). The Arch Linux LTS kernel (`linux-lts`) is used by the compatibility mode of the boot menu. On x86-64-v3 processors the installation needs the internet and installs `linux-choutesproject`, which becomes the default; both LTS kernels stay installed.
 
 ## Boot menu
 
