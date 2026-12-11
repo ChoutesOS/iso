@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 # Installation medium only: before the computer restarts, ask on the boot splash to remove
-# the installation medium, so the computer starts Choutes Project from the disk. Runs on restart
+# the installation medium, so the computer starts ChoutesOS from the disk. Runs on restart
 # only, not on shut down.
 message="Please remove the installation medium, then press ENTER:"
 if plymouth --ping 2>/dev/null; then

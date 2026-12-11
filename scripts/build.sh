@@ -122,18 +122,18 @@ for file in "${PROFILE}"/efiboot/loader/entries/*.conf "${PROFILE}"/syslinux/*.c
 done
 entry="${PROFILE}/efiboot/loader/entries/01-archiso-linux.conf"
 grep -q "vmlinuz-${KERNEL}" "${entry}" || die "could not set the kernel in ${entry}"
-sed -i 's/^title .*/title    Install Choutes Project/' "${entry}"
+sed -i 's/^title .*/title    Install ChoutesOS/' "${entry}"
 sys="${PROFILE}/syslinux/archiso_sys-linux.cfg"
 grep -q "vmlinuz-${KERNEL}" "${sys}" || die "could not set the kernel in ${sys}"
 # No entries with speech (the stock accessibility entries of archiso).
 rm -f "${PROFILE}"/efiboot/loader/entries/*speech*.conf
 awk 'BEGIN{skip=0} /^LABEL /{skip=($0 ~ /speech/)} !skip' "${sys}" > "${sys}.new" && mv "${sys}.new" "${sys}"
-sed -i -E 's/^MENU LABEL .*(x86_64|%ARCH%).*BIOS.*/MENU LABEL Install Choutes Project/' "${sys}"
+sed -i -E 's/^MENU LABEL .*(x86_64|%ARCH%).*BIOS.*/MENU LABEL Install ChoutesOS/' "${sys}"
 
 # Compatibility mode: basic graphics (no kernel mode setting), for computers or graphics cards that do
 # not show the installer.
 sed -e "s#vmlinuz-${KERNEL}#vmlinuz-${KERNEL_LTS}#; s#initramfs-${KERNEL}\.img#initramfs-${KERNEL_LTS}.img#" \
-    -e 's/^title .*/title    Install Choutes Project (compatibility mode, basic graphics)/' \
+    -e 's/^title .*/title    Install ChoutesOS (compatibility mode, basic graphics)/' \
     -e 's/^sort-key .*/sort-key 01b/' -e '/^options / s/$/ nomodeset/' \
     "${entry}" > "${PROFILE}/efiboot/loader/entries/01b-choutes-compatibility.conf"
 grep -q 'nomodeset' "${PROFILE}/efiboot/loader/entries/01b-choutes-compatibility.conf" \
@@ -144,7 +144,7 @@ LABEL choutes-compatibility
 TEXT HELP
 For computers or graphics cards that do not show the installer: basic graphics.
 ENDTEXT
-MENU LABEL Install Choutes Project (compatibility mode, basic graphics)
+MENU LABEL Install ChoutesOS (compatibility mode, basic graphics)
 LINUX /%INSTALL_DIR%/boot/%ARCH%/vmlinuz-${KERNEL_LTS}
 INITRD /%INSTALL_DIR%/boot/%ARCH%/initramfs-${KERNEL_LTS}.img
 APPEND archisobasedir=%INSTALL_DIR% archisosearchuuid=%ARCHISO_UUID% %KERNEL_PARAMS% nomodeset
@@ -154,7 +154,7 @@ MENU
 # medium stays mounted (the installer reads the system image and the kernel from it; with the image
 # copied to memory, archiso unmounts the medium).
 grep -rl "Arch Linux" "${PROFILE}/efiboot" "${PROFILE}/syslinux" "${PROFILE}/grub" 2>/dev/null \
-  | xargs -r sed -i -e 's/Arch Linux install medium/Choutes Project/g' -e 's/Arch Linux/Choutes Project/g'
+  | xargs -r sed -i -e 's/Arch Linux install medium/ChoutesOS/g' -e 's/Arch Linux/ChoutesOS/g'
 for file in "${PROFILE}"/efiboot/loader/entries/*.conf "${PROFILE}"/syslinux/*.cfg; do
   [[ -f "${file}" ]] || continue
   sed -i -E '/archisobasedir/{/ splash/!s/$/ quiet splash loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0/}' "${file}"
@@ -232,11 +232,11 @@ Exec = /bin/sh -c "sed -i '/^VERSION_ID=/d' /usr/lib/os-release && echo VERSION_
 HOOK
 echo "==> Image version ${VERSION}"
 # An earlier test image of the same day has the same name; it is replaced.
-rm -f "${OUT}/choutes-project-${VERSION}-stable-x86_64.iso" "${OUT}/choutes-project-${VERSION}-stable-x86_64.iso.sha256" \
-      "${OUT}/choutes-project-${VERSION}-stable-x86_64.applications.lock"
+rm -f "${OUT}/choutesos-${VERSION}-private-x86_64.iso" "${OUT}/choutesos-${VERSION}-private-x86_64.iso.sha256" \
+      "${OUT}/choutesos-${VERSION}-private-x86_64.applications.lock"
 
 echo "==> Flatpak applications on the medium"
-lock="${OUT}/choutes-project-${VERSION}-stable-x86_64.applications.lock"
+lock="${OUT}/choutesos-${VERSION}-private-x86_64.applications.lock"
 sudo env CHOUTES_BUNDLED_ONLY=1 bash "${ROOT}/scripts/prepare-flatpaks.sh" "${MANIFEST}" "${FLATPAK_ROOT}" "${lock}" \
   || die "the Flatpak applications for the medium could not be prepared"
 sudo install -d "${PROFILE}/airootfs/var/lib"
@@ -278,7 +278,7 @@ sudo chown -R "$(id -u):$(id -g)" "${OUT}"
 [[ -f "${mark}" ]] || die "mkarchiso did not use scripts/pacstrap-wrapper"
 
 echo "==> Checking the image version"
-iso_file="${OUT}/choutes-project-${VERSION}-stable-x86_64.iso"
+iso_file="${OUT}/choutesos-${VERSION}-private-x86_64.iso"
 [[ -f "${iso_file}" ]] || die "the image is not named after its version: ${iso_file} is missing"
 
 echo "==> Checking the image file system"

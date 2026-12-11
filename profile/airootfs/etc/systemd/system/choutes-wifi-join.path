@@ -1,5 +1,5 @@
 [Unit]
-Description=Choutes Project installer: Wi-Fi requests of the Network page
+Description=ChoutesOS installer: Wi-Fi requests of the Network page
 
 [Path]
 PathExists=/run/choutes-wifi/request.conf

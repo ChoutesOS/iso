@@ -1,5 +1,5 @@
 [Unit]
-Description=Choutes Project installer: join a Wi-Fi network
+Description=ChoutesOS installer: join a Wi-Fi network
 After=NetworkManager.service
 Wants=NetworkManager.service
 

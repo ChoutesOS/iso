@@ -1,5 +1,5 @@
 #!/usr/bin/bash
-# Live session of the Choutes Project installation medium: the installer opens by itself when
+# Live session of the ChoutesOS installation medium: the installer opens by itself when
 # the session starts. When it is closed without restarting, a short menu offers to open
 # it again, restart, or shut down, so the computer never stays on an empty screen.
 set -u
@@ -35,9 +35,9 @@ watch_tools &
 while true; do
   # No sleep and no screen saver while the installer is open (with the settings of
   # choutes-live-setup).
-  systemd-inhibit --what=idle:sleep:handle-lid-switch --who="Choutes Project" --why="Installing Choutes Project" \
+  systemd-inhibit --what=idle:sleep:handle-lid-switch --who="ChoutesOS" --why="Installing ChoutesOS" \
     /usr/local/bin/choutes-install
-  choice="$(kdialog --title "Choutes Project" --icon choutes --menu "The installer is closed. What would you like to do?" \
+  choice="$(kdialog --title "ChoutesOS" --icon choutes --menu "The installer is closed. What would you like to do?" \
     install "Open the installer again" \
     reboot "Restart the computer" \
     poweroff "Shut down the computer")" || choice=install
