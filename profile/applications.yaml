@@ -266,4 +266,8 @@ native:
       - choutes-plasma-theme
       - choutes-settings
       - choutes-calamares-config
-      - choutes-welcome
+      - choutes-store
+      - choutes-driver-manager
+      - choutes-cleaner
+      - choutesos-ui
+      - choutesos-icons

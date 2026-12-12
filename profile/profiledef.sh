@@ -3,7 +3,7 @@
 
 iso_name="choutesos"
 iso_label="CHOUTESOS_$(printf '%s' "${CHOUTES_PRODUCT_VERSION:-TEST}" | tr . _)"
-iso_publisher="Choutes Project (developer of ChoutesOS) <https://choutes.com>"
+iso_publisher="ChoutesOS <https://choutes.com>"
 iso_application="ChoutesOS Live and Installation Medium"
 # Pack 320: choutesos-<version>-private-test-<build date>-x86_64.iso (directive §1.4, §30.5, §37.3):
 # the public version (27) and the build ID of the private test image, given by scripts/build.sh.
