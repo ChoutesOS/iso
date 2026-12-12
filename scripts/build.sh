@@ -88,6 +88,14 @@ grep -qx 'tesseract-data-eng' "${PROFILE}/packages.x86_64" || echo tesseract-dat
 install -Dm644 /dev/null "${PROFILE}/airootfs/usr/share/choutes/applications.json"
 python3 "${ROOT}/scripts/manifest.py" "${MANIFEST}" json > "${PROFILE}/airootfs/usr/share/choutes/applications.json"
 cp "${ROOT}/profile/profiledef.sh" "${PROFILE}/profiledef.sh"
+# Pack 322 (directive §28.2, §33.2): GRUB is the boot menu of the medium; for BIOS too when this archiso has the
+# boot mode bios.grub (otherwise BIOS keeps SYSLINUX, the only BIOS mode of older archiso).
+if grep -q '_make_bootmode_bios\.grub()' "$(command -v mkarchiso)"; then
+  sed -i "s/'bios.syslinux'/'bios.grub'/" "${PROFILE}/profiledef.sh"
+  echo "==> Boot menu of the medium: GRUB for BIOS and UEFI"
+else
+  echo "==> Boot menu of the medium: GRUB for UEFI; BIOS keeps SYSLINUX (this archiso has no bios.grub)"
+fi
 cp "${ROOT}/profile/syslinux/splash.png" "${PROFILE}/syslinux/splash.png"
 siglevel=""
 [[ "${CHOUTES_UNSIGNED_TEST:-0}" == 1 ]] && siglevel="SigLevel = Optional TrustAll\n"
