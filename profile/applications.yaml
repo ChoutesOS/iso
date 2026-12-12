@@ -33,7 +33,7 @@ native:
     - {name: Spectacle, package: spectacle, source: arch, mandatory: true, reason: Native PipeWire screen capture and recording (maintainer decision)}
     - {name: Helium, package: helium-browser-bin, source: aur, mandatory: true, reason: Default browser}
     - {name: paru, package: paru-bin, source: aur, mandatory: true, reason: AUR helper for the normal user}
-    - {name: Dolphin, package: dolphin, source: arch, mandatory: true, reason: File manager with system integration}
+    - {name: Files, package: choutesos-files, source: choutes, mandatory: true, reason: File manager of ChoutesOS (Dolphin with the Explorer of the Raye Linux project)}
     - {name: Konsole, package: konsole, source: arch, mandatory: true, reason: Terminal}
     - {name: Kate, package: kate, source: arch, mandatory: true, reason: Editor with administrator file editing}
     - {name: Ark, package: ark, source: arch, mandatory: true, reason: Archive integration in Dolphin}
@@ -174,7 +174,7 @@ native:
       - plasma-setup
       - libnotify
     kde-applications:
-      - dolphin
+      - choutesos-files
       - konsole
       - kate
       - ark
@@ -271,3 +271,6 @@ native:
       - choutes-cleaner
       - choutesos-ui
       - choutesos-icons
+      - choutesos-style
+      - choutesos-archive
+      - choutesos-taskmanager
