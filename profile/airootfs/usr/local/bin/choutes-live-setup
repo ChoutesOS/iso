@@ -124,17 +124,34 @@ CommandInactiveTitlebar3=Nothing
 EOF
 cat > "${config}/kwinrulesrc" <<'EOF'
 [General]
-count=1
-rules=choutes-installer-tools
+count=2
+rules=choutes-installer,choutes-installer-tools
+
+[choutes-installer]
+Description=Setup fills the screen without a frame; the tools open in front of it (pack 330)
+wmclass=calamares
+wmclasscomplete=false
+wmclassmatch=1
+types=1
+noborder=true
+noborderrule=2
+maximizehoriz=true
+maximizehorizrule=2
+maximizevert=true
+maximizevertrule=2
+minimize=false
+minimizerule=2
 
 [choutes-installer-tools]
-Description=Tools of the installer: only a Close button
-wmclass=helium|gparted
+Description=Tools of the installer (web browser, GParted, Terminal): in front of Setup, only a Close button
+wmclass=helium|gparted|Gparted|konsole
 wmclasscomplete=false
 wmclassmatch=3
 types=1
 above=true
 aboverule=2
+fsplevel=0
+fsplevelrule=2
 fullscreen=false
 fullscreenrule=2
 maximizehoriz=false

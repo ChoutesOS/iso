@@ -86,9 +86,9 @@ for i in $(seq 1 24); do
 done
 
 # The installer runs as root. Start it with the Plasma integration so that it uses the
-# ChoutesOS colours, fonts, icons, and the Bibata cursor of /etc/xdg instead of the plain Qt look.
+# ChoutesOS colours, fonts, icons, and the ChoutesOS cursor instead of the plain Qt look.
 pkexec env DISPLAY="${DISPLAY:-}" XAUTHORITY="${XAUTHORITY:-}" QT_QPA_PLATFORM=xcb \
   QT_QPA_PLATFORMTHEME=kde XDG_CURRENT_DESKTOP=KDE KDE_FULL_SESSION=true KDE_SESSION_VERSION=6 \
-  XCURSOR_THEME=Bibata-Modern-Classic XCURSOR_SIZE=24 \
+  XCURSOR_THEME=ChoutesOS XCURSOR_SIZE=24 \
   PULSE_SERVER="unix:${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/pulse/native" \
   /usr/bin/calamares
