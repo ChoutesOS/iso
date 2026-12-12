@@ -150,12 +150,67 @@ INITRD /%INSTALL_DIR%/boot/%ARCH%/initramfs-${KERNEL_LTS}.img
 APPEND archisobasedir=%INSTALL_DIR% archisosearchuuid=%ARCHISO_UUID% %KERNEL_PARAMS% nomodeset
 MENU
 
+# Pack 320: GRUB is the boot loader of the medium for UEFI (directive §28.2 and §33.2; archiso's own GRUB
+# mode, uefi.grub in profiledef.sh). Its menu is archiso's GRUB configuration with the ChoutesOS entries:
+# "Install ChoutesOS" and the compatibility mode; the speech entries and the start tune are left out.
+# BIOS computers start the medium with SYSLINUX: archiso has no GRUB mode for BIOS (see the README).
+for grubcfg in "${PROFILE}/grub/grub.cfg" "${PROFILE}/grub/loopback.cfg"; do
+  [[ -f "${grubcfg}" ]] || { [[ "${grubcfg}" == */loopback.cfg ]] && continue; die "the GRUB configuration of archiso is missing: ${grubcfg}"; }
+  python3 - "${grubcfg}" <<'PY' || die "could not prepare the GRUB menu of the medium (${grubcfg})"
+import re
+import sys
+
+path = sys.argv[1]
+lines = open(path, encoding="utf-8").read().split("\n")
+out, i, main_done = [], 0, False
+title = re.compile(r"""^(\s*menuentry\s+)(["'])(.*?)\2""")
+while i < len(lines):
+    line = lines[i]
+    if line.strip().startswith("play "):
+        i += 1                                     # no start tune
+        continue
+    if re.match(r"^\s*timeout=", line):
+        out.append(re.sub(r"timeout=.*", "timeout=10", line))
+        i += 1
+        continue
+    if not title.match(line):
+        out.append(line)
+        i += 1
+        continue
+    j = i
+    while j < len(lines) and lines[j].strip() != "}":
+        j += 1
+    block = lines[i:j + 1]
+    i = j + 1
+    text = "\n".join(block)
+    if "archisobasedir" not in text:
+        out.extend(block)
+        continue
+    if "accessibility" in text or "speech" in text.lower():
+        continue                                   # archiso's speech entry
+    if main_done:
+        out.extend(block)
+        continue
+    main_done = True
+    main = list(block)
+    main[0] = title.sub(r'\1"Install ChoutesOS"', main[0], count=1)
+    compat = list(block)
+    compat[0] = title.sub(r'\1"Install ChoutesOS (compatibility mode, basic graphics)"', compat[0], count=1)
+    compat[0] = re.sub(r"--id\s+(['\"]?)[^\s'\"]+\1", "--id 'choutesos-compatibility'", compat[0])
+    compat = [l.rstrip() + " nomodeset" if l.strip().startswith("linux ") else l for l in compat]
+    out.extend(main + compat)
+if not main_done:
+    sys.exit(f"no install entry in {path}")
+open(path, "w", encoding="utf-8").write("\n".join(out))
+PY
+done
+
 # Boot menu branding and boot splash; no kernel or udev messages before the splash. copytoram=n: the
 # medium stays mounted (the installer reads the system image and the kernel from it; with the image
 # copied to memory, archiso unmounts the medium).
 grep -rl "Arch Linux" "${PROFILE}/efiboot" "${PROFILE}/syslinux" "${PROFILE}/grub" 2>/dev/null \
   | xargs -r sed -i -e 's/Arch Linux install medium/ChoutesOS/g' -e 's/Arch Linux/ChoutesOS/g'
-for file in "${PROFILE}"/efiboot/loader/entries/*.conf "${PROFILE}"/syslinux/*.cfg; do
+for file in "${PROFILE}"/efiboot/loader/entries/*.conf "${PROFILE}"/syslinux/*.cfg "${PROFILE}"/grub/*.cfg; do
   [[ -f "${file}" ]] || continue
   sed -i -E '/archisobasedir/{/ splash/!s/$/ quiet splash loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0/}' "${file}"
   sed -i -E '/archisobasedir/{/ copytoram=/!s/$/ copytoram=n/}' "${file}"
@@ -166,6 +221,15 @@ for file in "${PROFILE}"/efiboot/loader/entries/*.conf "${PROFILE}"/syslinux/*.c
 done
 grep -q 'amdgpu.si_support=1' "${entry}" || die "could not set the amdgpu driver for old AMD graphics in ${entry}"
 grep -q 'copytoram=n' "${entry}" || die "could not keep the medium mounted (copytoram=n) in ${entry}"
+# Pack 320: the GRUB menu of the medium (UEFI) has the ChoutesOS entries and the same kernel options.
+grubcfg="${PROFILE}/grub/grub.cfg"
+grep -q '"Install ChoutesOS"' "${grubcfg}" || die "the GRUB menu of the medium has no Install ChoutesOS entry"
+grep -q '"Install ChoutesOS (compatibility mode, basic graphics)"' "${grubcfg}" || die "the GRUB menu of the medium has no compatibility mode"
+grep -q "vmlinuz-${KERNEL}" "${grubcfg}" || die "could not set the kernel in ${grubcfg}"
+grep -q 'copytoram=n' "${grubcfg}" && grep -q 'amdgpu.si_support=1' "${grubcfg}" && grep -q 'quiet splash' "${grubcfg}" \
+  || die "the GRUB menu of the medium does not have the ChoutesOS kernel options"
+grep -q "uefi.grub" "${PROFILE}/profiledef.sh" || die "the medium does not use GRUB for UEFI"
+! grep -q "uefi.systemd-boot" "${PROFILE}/profiledef.sh" || die "the medium still uses systemd-boot"
 initcpio="${PROFILE}/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
 sed -i -E '/^HOOKS=/ s/\budev\b/udev plymouth/' "${initcpio}"
 grep -q 'plymouth' "${initcpio}" || die "could not add the plymouth hook to ${initcpio}"
@@ -214,6 +278,14 @@ mkdir -p "${OUT}"
 # SOURCE_DATE_EPOCH may be given to build an image of a release again with its version.
 SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(date +%s)}"
 VERSION="$(date --date="@${SOURCE_DATE_EPOCH}" +%Y.%m.%d)"
+# Pack 320 (directive §1.4, §32.5, §37.3): the public version of ChoutesOS is a number (27, 27.1, ...)
+# from choutes-release, never a date; the build date is only the build ID of this image.
+release_pkg="$(ls "${PKG_REPO}"/choutes-release-[0-9]*.pkg.tar.zst 2>/dev/null | sort -V | tail -n 1)"
+[[ -n "${release_pkg}" ]] || die "choutes-release is not in ${PKG_REPO}"
+PRODUCT_VERSION="$(bsdtar -xOf "${release_pkg}" usr/share/choutes/os-release 2>/dev/null | sed -n 's/^VERSION_ID=//p' | tr -d '"')"
+[[ "${PRODUCT_VERSION}" =~ ^[0-9]+(\.[0-9]+)?$ ]] || die "the ChoutesOS version of choutes-release is not a number such as 27 or 27.1: '${PRODUCT_VERSION}'"
+BUILD_ID="$(date --date="@${SOURCE_DATE_EPOCH}" +%Y%m%d)"
+ISO_VERSION="${PRODUCT_VERSION}-private-test-${BUILD_ID}"
 sudo install -d "${PROFILE}/airootfs/etc/pacman.d/hooks"
 sudo tee "${PROFILE}/airootfs/etc/pacman.d/hooks/zz-choutes-image-version.hook" >/dev/null <<HOOK
 # remove from airootfs!
@@ -225,18 +297,18 @@ Type = Package
 Target = choutes-release
 
 [Action]
-Description = Adding the image version ${VERSION} to os-release...
+Description = Adding the build ID ${BUILD_ID} of this image to os-release...
 When = PostTransaction
 Depends = sed
-Exec = /bin/sh -c "sed -i '/^VERSION_ID=/d' /usr/lib/os-release && echo VERSION_ID=${VERSION} >> /usr/lib/os-release"
+Exec = /bin/sh -c "sed -i '/^BUILD_ID=/d' /usr/lib/os-release && echo BUILD_ID=${BUILD_ID} >> /usr/lib/os-release"
 HOOK
-echo "==> Image version ${VERSION}"
+echo "==> ChoutesOS ${PRODUCT_VERSION}, private test image, build ID ${BUILD_ID}"
 # An earlier test image of the same day has the same name; it is replaced.
-rm -f "${OUT}/choutesos-${VERSION}-private-x86_64.iso" "${OUT}/choutesos-${VERSION}-private-x86_64.iso.sha256" \
-      "${OUT}/choutesos-${VERSION}-private-x86_64.applications.lock"
+rm -f "${OUT}/choutesos-${ISO_VERSION}-x86_64.iso" "${OUT}/choutesos-${ISO_VERSION}-x86_64.iso.sha256" \
+      "${OUT}/choutesos-${ISO_VERSION}-x86_64.applications.lock"
 
 echo "==> Flatpak applications on the medium"
-lock="${OUT}/choutesos-${VERSION}-private-x86_64.applications.lock"
+lock="${OUT}/choutesos-${ISO_VERSION}-x86_64.applications.lock"
 sudo env CHOUTES_BUNDLED_ONLY=1 bash "${ROOT}/scripts/prepare-flatpaks.sh" "${MANIFEST}" "${FLATPAK_ROOT}" "${lock}" \
   || die "the Flatpak applications for the medium could not be prepared"
 sudo install -d "${PROFILE}/airootfs/var/lib"
@@ -273,12 +345,13 @@ done
 mark="${WORK}/pacstrap-wrapper.used"
 sudo rm -f "${mark}"
 sudo env PATH="${ROOT}/scripts/pacstrap-wrapper:${PATH}" CHOUTES_PACSTRAP_MARK="${mark}" \
-  SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" CHOUTES_ISO_QUALITY="${QUALITY}" mkarchiso -v -w "${WORK}/work" -o "${OUT}" "${PROFILE}"
+  SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" CHOUTES_ISO_QUALITY="${QUALITY}" CHOUTES_ISO_VERSION="${ISO_VERSION}" \
+  CHOUTES_PRODUCT_VERSION="${PRODUCT_VERSION}" mkarchiso -v -w "${WORK}/work" -o "${OUT}" "${PROFILE}"
 sudo chown -R "$(id -u):$(id -g)" "${OUT}"
 [[ -f "${mark}" ]] || die "mkarchiso did not use scripts/pacstrap-wrapper"
 
 echo "==> Checking the image version"
-iso_file="${OUT}/choutesos-${VERSION}-private-x86_64.iso"
+iso_file="${OUT}/choutesos-${ISO_VERSION}-x86_64.iso"
 [[ -f "${iso_file}" ]] || die "the image is not named after its version: ${iso_file} is missing"
 
 echo "==> Checking the image file system"
@@ -295,8 +368,9 @@ for d in proc sys; do
   fi
 done
 sudo test ! -e "${mnt}/var/lib/choutes-flatpak.tar.zst" || verify_status=1
-if ! grep -x "VERSION_ID=${VERSION}" "${mnt}/usr/lib/os-release" >/dev/null; then
-  echo "error: the installer would not show the version ${VERSION} (VERSION_ID missing in os-release)" >&2
+if ! grep -x "VERSION_ID=${PRODUCT_VERSION}" "${mnt}/usr/lib/os-release" >/dev/null \
+   || ! grep -x "BUILD_ID=${BUILD_ID}" "${mnt}/usr/lib/os-release" >/dev/null; then
+  echo "error: os-release of the image does not say ChoutesOS ${PRODUCT_VERSION} with the build ID ${BUILD_ID}" >&2
   verify_status=1
 fi
 sudo test ! -e "${mnt}/etc/pacman.d/hooks/zz-choutes-image-version.hook" \

@@ -62,7 +62,7 @@ The installation medium starts directly into the installer; the Plasma desktop s
 
 ## Version
 
-Images are named after their build date and channel, for example `choutes-2026.11.07-stable-x86_64.iso`. The installer shows the same version (`VERSION_ID` in `os-release` of the live system).
+Images are named after the ChoutesOS version and the build ID, for example `choutesos-27-private-test-20261212-x86_64.iso` for a private test image. The installer shows the version (`VERSION_ID=27` in `os-release`); the build date is `BUILD_ID`. ChoutesOS versions are numbers (27, 27.1, 27.2), never dates. The medium starts with GRUB on UEFI computers and with SYSLINUX on BIOS computers (archiso has no GRUB mode for BIOS).
 
 ## Kernels
 

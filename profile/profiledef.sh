@@ -2,15 +2,17 @@
 # shellcheck disable=SC2034
 
 iso_name="choutesos"
-iso_label="CHOUTES_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
+iso_label="CHOUTESOS_$(printf '%s' "${CHOUTES_PRODUCT_VERSION:-TEST}" | tr . _)"
 iso_publisher="Choutes Project (developer of ChoutesOS) <https://choutes.com>"
 iso_application="ChoutesOS Live and Installation Medium"
-# The version and the channel: choutes-project-2026.11.13-stable-x86_64.iso
-iso_version="$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)-private"
+# Pack 320: choutesos-<version>-private-test-<build date>-x86_64.iso (directive §1.4, §30.5, §37.3):
+# the public version (27) and the build ID of the private test image, given by scripts/build.sh.
+iso_version="${CHOUTES_ISO_VERSION:-private-test-$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m%d)}"
 install_dir="arch"
 buildmodes=('iso')
+# GRUB for UEFI (directive §28.2, §33.2); archiso has no GRUB mode for BIOS, so BIOS keeps SYSLINUX.
 bootmodes=('bios.syslinux'
-           'uefi.systemd-boot')
+           'uefi.grub')
 pacman_conf="pacman.conf"
 airootfs_image_type="squashfs"
 if [[ "${CHOUTES_ISO_QUALITY:-fast}" == "release" ]]; then
