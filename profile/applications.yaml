@@ -25,7 +25,6 @@ flatpak:
     - {name: Gwenview, id: org.kde.gwenview, remote: flathub, branch: stable, mandatory: true, purpose: Image viewer, bundled: true}
     - {name: Haruna, id: org.kde.haruna, remote: flathub, branch: stable, mandatory: true, purpose: Video player, bundled: true}
     - {name: KCalc, id: org.kde.kcalc, remote: flathub, branch: stable, mandatory: true, purpose: Calculator, bundled: true}
-    - {name: Mission Center, id: io.missioncenter.MissionCenter, remote: flathub, branch: stable, mandatory: true, purpose: Task manager (processes, performance, and services), bundled: true}
   extensions: []
     # One branch for every freedesktop runtime version that the bundled applications use.
 
