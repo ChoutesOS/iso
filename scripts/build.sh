@@ -258,6 +258,15 @@ if [[ -f "${syshead}" ]]; then
   sed -i '/^MENU HIDDEN/d' "${syshead}"
 fi
 
+# Pack 324: the boot menus of the medium in the ChoutesOS colours: GRUB with white text and a violet selection,
+# SYSLINUX with the ChoutesOS splash and a clear help line.
+for f in "${PROFILE}"/grub/*.cfg; do
+  [[ -f "${f}" ]] || continue
+  grep -q "menu_color_highlight" "${f}" && continue
+  { printf 'set menu_color_normal=light-gray/black\nset menu_color_highlight=white/magenta\nset color_normal=light-gray/black\n'; cat "${f}"; } > "${f}.new" && mv "${f}.new" "${f}"
+done
+sed -i -e 's/Boot the ChoutesOS on BIOS\./Start ChoutesOS Setup on this computer (BIOS)./' "${PROFILE}"/syslinux/*.cfg 2>/dev/null || true
+
 echo "==> Checking that every package can be found"
 DB="${WORK}/db"
 sudo rm -rf "${DB}"
