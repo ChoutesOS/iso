@@ -1,105 +1,88 @@
-<p align="center">
-  <img src="https://raw.githubusercontent.com/Choutes-Project/.github/main/assets/banner.png" alt="Choutes Project" width="100%">
-</p>
-
-<p align="center">
-  <a href="https://choutes.com"><b>Website</b></a> &nbsp;&middot;&nbsp;
-  <a href="https://discord.gg/nYdsKv7Fra"><b>Discord</b></a> &nbsp;&middot;&nbsp;
-  <a href="https://sociabuzz.com/choutesproject/tribe"><b>Donate</b></a>
-</p>
-
 # choutes-iso
 
-Build profile for the Choutes Project live and installation ISO, based on [archiso](https://wiki.archlinux.org/title/Archiso).
+The build of the ChoutesOS live and installation image, based on
+[archiso](https://wiki.archlinux.org/title/Archiso). This repository is private.
 
-## Status
+Installed systems are updated through the [packages](https://github.com/ChoutesOS/packages) repository; a new
+image is built only when the installation medium itself must change.
 
-This repository is private. It produces the Choutes Project images; the first release is Choutes Project 2026.11.06. Installed systems are updated through the Choutes Project package repository (built from choutes-pkgs, published in Choutes-Project/packages); a new image is built only when the installation medium itself must change.
-
-## Repository layout
+## Layout
 
 | Path | Contents |
 | --- | --- |
-| `profile/applications.yaml` | The application and package manifest: native packages, AUR packages, and the bundled Flatpak applications |
-| `profile/` | The Choutes Project overlay for the archiso `releng` profile: boot configuration and files for the live system |
-| `scripts/build.sh` | Builds the ISO |
-| `scripts/build-aur.sh` | Builds the AUR packages of the manifest at their pinned versions into the local repository |
-| `scripts/prepare-flatpaks.sh` | Prepares the Flatpak system installation that is bundled in the image |
+| `profile/applications.yaml` | The manifest of every application and package: native, AUR, and the bundled Flatpaks |
+| `profile/` | The ChoutesOS overlay for the archiso `releng` profile: boot configuration and live system files |
+| `scripts/build.sh` | Builds the image |
+| `scripts/build-aur.sh` | Builds the AUR packages of the manifest at their pinned versions into a local repository |
+| `scripts/prepare-flatpaks.sh` | Prepares the Flatpak installation that is bundled in the image |
 | `scripts/manifest.py` | Reads the manifest for the other scripts |
-| `scripts/trust-key.sh` | Adds the Choutes Project package signing key to your pacman keyring |
-| `scripts/qemu.sh` | Boots an ISO in QEMU/KVM, in UEFI or BIOS mode, with or without network |
-
-## Applications
-
-Graphical applications are Flatpaks from Flathub; the Choutes Project Store (in `choutes-welcome`) installs applications from Flathub, the Arch repositories, and the AUR, and installs the updates. Applications that need native integration are native packages: Steam, Vesktop (`vesktop-bin`), Spectacle, the Helium browser, `paru`, and the KDE system applications. `profile/applications.yaml` lists every application with its source.
-
-The Flatpak applications, their runtimes, and their extensions are downloaded when the image is built and stored in the image as a complete Flatpak system installation (`/var/lib/flatpak`, an OSTree repository with deployed applications). The installer copies it to the new system together with everything else, so installation needs no internet connection and no application is downloaded after the first start. Flathub stays configured, so the applications are updated normally afterwards. The exact refs and commits of every build are written to `applications.lock` next to the ISO.
+| `scripts/trust-key.sh` | Adds the ChoutesOS package signing key to your pacman keyring |
+| `scripts/qemu.sh` | Boots an image in QEMU/KVM, in UEFI or BIOS mode, with or without network |
 
 ## Building
 
-Requirements: an Arch Linux system with `archiso`, `flatpak`, `ostree`, `python-yaml`, `sudo`, an internet connection, and about 40 GB of free disk space.
+Requirements: an Arch Linux system with `archiso`, `flatpak`, `ostree`, `python-yaml`, `sudo`, an internet
+connection, and about 40 GB of free disk space.
 
-1. Check out [choutes-pkgs](https://github.com/Choutes-Project/choutes-pkgs) next to this repository and build its repository with `scripts/release.sh` (output in `out/x86_64`).
-2. Run `scripts/build-aur.sh` as a normal user. It builds the AUR packages of the manifest into the local repository `choutes-local`.
-3. Run `scripts/trust-key.sh` once, then `scripts/build.sh`. Use `scripts/build.sh --release` for the smaller, slower compression used for published images.
+1. Check out [choutes-pkgs](https://github.com/ChoutesOS/choutes-pkgs) next to this repository and build its
+   repository with `scripts/release.sh` (output in `out/x86_64`). `scripts/build.sh` looks for it in
+   `../choutes-pkgs/out/x86_64`; set `CHOUTES_PKG_REPO` if your folder has another name.
+2. Run `scripts/build-aur.sh` as a normal user. It builds the AUR packages into the local repository
+   `choutes-local`.
+3. Run `scripts/trust-key.sh` once, then `scripts/build.sh`. Use `scripts/build.sh --release` for the smaller,
+   slower compression of published images.
 
-The build writes the ISO, its SHA-256 checksum, and its application lock file to `~/choutes-work/iso-build/out`. See the comments at the top of `scripts/build.sh` for the environment variables that change these locations.
+The image, its SHA-256 checksum, and its application lock file are written to `~/choutes-work/iso-build/out`.
+The comments at the top of `scripts/build.sh` list the variables that change these locations.
 
 ## Testing in a virtual machine
 
-```
+```sh
 scripts/qemu.sh --uefi path/to/choutes.iso
 scripts/qemu.sh --bios path/to/choutes.iso
 scripts/qemu.sh --uefi --disk ~/vm/choutes.qcow2 path/to/choutes.iso
 scripts/qemu.sh --uefi --offline --disk ~/vm/choutes.qcow2 path/to/choutes.iso
 ```
 
-The forms with `--disk` create a 40 GiB virtual disk for testing the installer; `--offline` removes the network card to test an installation without internet. UEFI mode needs `edk2-ovmf`.
+`--disk` creates a 40 GiB virtual disk for testing the installer, and `--offline` removes the network card to
+test an installation without internet. UEFI mode needs `edk2-ovmf`.
 
-## Live session and first start
+## How the image works
 
-The installation medium starts directly into the installer; the Plasma desktop shell (panel and desktop) is not started. The installer's Network page offers to install offline or to connect to Wi-Fi or a network cable first. When the installer is closed without restarting, a menu offers to open it again, restart, or shut down. Before the computer restarts, the boot splash asks to remove the installation medium. No account is created during installation: at the first start of the installed system, Plasma Setup asks for the language, keyboard, time zone, network, and computer name, and creates the first account.
-
-## Version
-
-Images are named after their build date and channel, for example `choutes-2026.11.07-stable-x86_64.iso`. The installer shows the same version (`VERSION_ID` in `os-release` of the live system).
-
-## Kernels
-
-The system requirements are listed on the [Choutes Project GitHub profile](https://github.com/Choutes-Project).
-
-The image boots the [XanMod](https://xanmod.org) kernel by default, using the prebuilt `x86-64-v2` binaries published by the XanMod project (`linux-xanmod-linux-bin-x64v2`). The Arch Linux LTS kernel (`linux-lts`) is included as a second boot entry for computers that do not start with XanMod. The installer copies both kernels to the installed system.
-
-## Boot menu
-
-The boot menu of the image is hidden by default. Hold any key (UEFI) or press `Shift` (BIOS) right after the firmware logo to show it. Besides the default entry it offers the LTS kernel and *safe graphics* (`nomodeset`), for graphics cards that do not show the live session. The firmware boot menu of the computer is not affected.
+- **Applications:** graphical applications are Flatpaks from Flathub. They are downloaded at build time and
+  stored in the image as a complete Flatpak installation, so installing needs no internet connection.
+  Applications that need native integration are native packages: Steam, Vesktop, Spectacle, the Helium browser,
+  `paru`, and the KDE system applications. The exact refs and commits of every build are written to
+  `applications.lock` next to the image.
+- **Live session:** the medium starts directly into the installer, which offers to install offline or to connect
+  to a network first. Closing the installer opens a menu to start it again, restart, or shut down.
+- **First start:** no account is created during installation. At the first start, Plasma Setup asks for the
+  language, keyboard, time zone, network, and computer name, and creates the first account.
+- **Kernels:** the image boots the XanMod kernel (`linux-xanmod-linux-bin-x64v2`) by default, with the Arch Linux
+  LTS kernel (`linux-lts`) as a second entry for older processors. The installer copies both.
+- **Boot menu:** hidden by default. Hold any key (UEFI) or press `Shift` (BIOS) right after the firmware logo to
+  show it. It offers the LTS kernel and *safe graphics* (`nomodeset`).
+- **Version:** images are named after their build date and channel, for example
+  `choutes-2026.11.07-stable-x86_64.iso`. The installer shows the same version.
 
 ## Known limits
 
-- Secure Boot is not supported. Disable it in your firmware settings to boot the ISO.
-- The Plasma session is Wayland. A virtual machine needs a graphics device with KMS support, such as `virtio-vga`.
-- The default kernel needs a processor with x86-64-v2 support (Intel processors since 2008 and AMD processors since 2011, approximately). Use the LTS kernel entry on older processors; the installer then makes the LTS kernel the default.
-- Proprietary NVIDIA drivers are not included. The open-source Nouveau driver is used instead.
+- Secure Boot is not supported; disable it in the firmware settings to boot the image.
+- The Plasma session is Wayland, so a virtual machine needs a graphics device with KMS support, such as
+  `virtio-vga`.
+- The default kernel needs an x86-64-v2 processor (Intel since about 2008, AMD since about 2011). Older
+  processors use the LTS kernel entry.
+- Proprietary NVIDIA drivers are not included; the open-source Nouveau driver is used.
 
 ## Related repositories
 
-- [choutes-pkgs](https://github.com/Choutes-Project/choutes-pkgs): package sources and pacman repository tooling
-- [choutes-calamares-config](https://github.com/Choutes-Project/choutes-calamares-config): installer configuration
-
-## Help and bug reports
-
-Questions, bug reports, and ideas are handled on the [Choutes Project Discord server](https://discord.gg/nYdsKv7Fra).
-
-## Independence
-
-Choutes Project is an independent project and is not affiliated with Arch Linux.
+- [choutes-pkgs](https://github.com/ChoutesOS/choutes-pkgs): the package sources
+- [choutes-calamares-config](https://github.com/ChoutesOS/choutes-calamares-config): the installer configuration
+- [choutesos-kernel](https://github.com/ChoutesOS/choutesos-kernel): Choutes Kernel
 
 ## License
 
-Source code and documentation in this repository are licensed under the GNU General Public License, version 3 or (at your option) any later version. See [LICENSE](LICENSE).
+GNU General Public License, version 3 or (at your option) any later version. See [LICENSE](LICENSE). The
+ChoutesOS name, logo, and wallpapers are not covered by that license.
 
-The Choutes Project name, logo and wallpapers are not covered by that license.
-
----
-
-<sub>© 2026 Choutes Project. All rights reserved. Choutes Project and the Choutes Project logo are trademarks of Choutes Project.</sub>
+<sub>Developed by Choutes Project. ChoutesOS is not affiliated with Arch Linux.</sub>
