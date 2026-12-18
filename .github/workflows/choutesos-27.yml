@@ -1,0 +1,62 @@
+# ChoutesOS 27 test image, built entirely on GitHub: the ChoutesOS packages (ChoutesOS/packages, branch
+# choutesos-next) and their checks, the kernel linux-choutes (ChoutesOS/kernel), the image and a start test in
+# QEMU. The image and the test results are kept for 7 days as downloads of the run. Nothing is published or
+# signed: this is a private test build.
+name: ChoutesOS 27 image
+
+on:
+  push:
+    branches: [choutesos-next]
+    paths: ["profile/**", "scripts/**", "ci/**", ".github/workflows/choutesos-27.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: choutesos-27-image
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/local/share/boost /usr/share/swift
+          sudo docker image prune --all --force >/dev/null
+          sudo mkdir -p /mnt/work /mnt/out
+          df -h / /mnt
+      - name: Build, check, make the image, start test
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          kvm=""; [ -e /dev/kvm ] && kvm="--device /dev/kvm"
+          sudo docker run --rm --privileged $kvm -e GH_TOKEN -v "$PWD:/iso" -v /mnt/work:/work -v /mnt/out:/out \
+            archlinux:latest bash /iso/ci/build-all.sh /iso /work /out
+      - name: Results
+        if: always()
+        run: |
+          sudo chown -R "$USER" /mnt/out
+          ls -la /mnt/out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: |
+            /mnt/out/test
+            /mnt/out/build-logs
+            /mnt/out/*.txt
+            /mnt/out/*.sha256
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: choutesos-27-image
+          path: /mnt/out/*.iso
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
