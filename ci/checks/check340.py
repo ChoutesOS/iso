@@ -122,5 +122,23 @@ need(all(re.search(r"^Inherits=ChoutesOS-Icons", c, re.M) for c in chain) and
      "B26: the icon themes start with the ChoutesOS icons (Breeze only as the last fallback)",
      "B26: the icon themes do not start with the ChoutesOS icons")
 
+# Folders, files, drives and the everyday apps take their icon from the ChoutesOS icons, not from Breeze.
+theme = ROOT / "usr/share/icons/ChoutesOS-Icons"
+dirs = re.search(r"^Directories=(.*)$", (theme / "index.theme").read_text(errors="replace") if theme.is_dir() else "", re.M)
+dirs = dirs.group(1).split(",") if dirs else []
+CORE = ("folder", "user-home", "user-desktop", "folder-download", "folder-documents", "folder-pictures", "folder-music",
+        "folder-videos", "user-trash", "text-x-generic", "image-x-generic", "audio-x-generic", "video-x-generic",
+        "application-pdf", "application-x-ms-dos-executable", "package-x-generic", "drive-harddisk",
+        "drive-removable-media", "media-optical", "computer", "network-wireless", "printer", "input-gaming",
+        "org.kde.ark", "org.kde.spectacle", "org.kde.konsole", "org.kde.kate", "htop", "gvim", "winetricks", "wine",
+        "gparted", "system-software-install", "system-software-update")
+gone = [n for n in CORE if not any((theme / d / f"{n}{x}").exists() for d in dirs for x in (".svg", ".png"))]
+need(dirs and not gone, f"B48: {len(CORE)} folder, file, drive and app icons come from the ChoutesOS icons",
+     f"B48: these icons fall back to Breeze: {gone}")
+hidden = text("usr/lib/choutes/app-names")
+need(all(f'"{a}"' in hidden for a in ("bssh", "bvnc", "avahi-discover")),
+     "B26: tools with only a generic icon (avahi browsers, ...) are not shown in the menu",
+     "B26: the avahi browsers would show in the menu with a generic icon")
+
 print(f"\ncheck340: {fails} failed")
 sys.exit(1 if fails else 0)
