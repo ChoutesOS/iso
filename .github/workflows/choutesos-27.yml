@@ -36,7 +36,7 @@ jobs:
           sudo docker image prune --all --force >/dev/null
           sudo mkdir -p /mnt/work /mnt/out
           df -h / /mnt
-      - name: Build, check, make the image, start test
+      - name: Build and check the packages (the image only with image=yes)
         env:
           GH_TOKEN: ${{ github.token }}
           CHOUTES_IMAGE: ${{ inputs.image || 'no' }}
