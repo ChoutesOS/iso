@@ -86,6 +86,13 @@ run_check check331.py "$ROOT" "$I/profile"
 for c in check335.py check336.py check338.py check339.py; do run_check "$c" "$ROOT"; done
 [ "$fails" = 0 ] || die "$fails check(s) failed (see above)"
 
+# The image is made only at the end of the project (master package, runbook section 5): every push builds and checks
+# the packages; the image steps run only when the run is started with image=yes.
+if [ "${CHOUTES_IMAGE:-no}" != yes ]; then
+    echo "packages built and checked; no image in this run (CHOUTES_IMAGE=yes makes it)"
+    exit 0
+fi
+
 step "6. The kernel linux-choutes (GitHub Actions of $KREPO)"
 KOUT="$WORK/kernel"; rm -rf "$KOUT"; mkdir -p "$KOUT"
 run=""

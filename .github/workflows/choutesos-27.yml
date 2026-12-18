@@ -1,14 +1,20 @@
-# ChoutesOS 27 test image, built entirely on GitHub: the ChoutesOS packages (ChoutesOS/packages, branch
-# choutesos-next) and their checks, the kernel linux-choutes (ChoutesOS/kernel), the image and a start test in
-# QEMU. The image and the test results are kept for 7 days as downloads of the run. Nothing is published or
+# ChoutesOS 27, built entirely on GitHub: every push builds the ChoutesOS packages (ChoutesOS/packages, branch
+# choutesos-next) and runs their checks. Only at the end of the project, started by hand with image=yes: the kernel
+# linux-choutes (ChoutesOS/kernel), the image and a start test in QEMU. The image and the test results are kept for 7 days as downloads of the run. Nothing is published or
 # signed: this is a private test build.
-name: ChoutesOS 27 image
+name: ChoutesOS 27 packages (and the image at the end)
 
 on:
   push:
     branches: [choutesos-next]
     paths: ["profile/**", "scripts/**", "ci/**", ".github/workflows/choutesos-27.yml"]
   workflow_dispatch:
+    inputs:
+      image:
+        description: "Also make the image (only when every workstream is finished)"
+        type: choice
+        options: ["no", "yes"]
+        default: "no"
 
 permissions:
   contents: read
@@ -33,9 +39,10 @@ jobs:
       - name: Build, check, make the image, start test
         env:
           GH_TOKEN: ${{ github.token }}
+          CHOUTES_IMAGE: ${{ inputs.image || 'no' }}
         run: |
           kvm=""; [ -e /dev/kvm ] && kvm="--device /dev/kvm"
-          sudo docker run --rm --privileged $kvm -e GH_TOKEN -v "$PWD:/iso" -v /mnt/work:/work -v /mnt/out:/out \
+          sudo docker run --rm --privileged $kvm -e GH_TOKEN -e CHOUTES_IMAGE -v "$PWD:/iso" -v /mnt/work:/work -v /mnt/out:/out \
             archlinux:latest bash /iso/ci/build-all.sh /iso /work /out
       - name: Results
         if: always()
@@ -59,4 +66,4 @@ jobs:
           path: /mnt/out/*.iso
           retention-days: 7
           compression-level: 0
-          if-no-files-found: error
+          if-no-files-found: ignore
