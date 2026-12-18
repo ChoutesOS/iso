@@ -273,6 +273,8 @@ native:
       - choutesos-ui
       - choutesos-icons
       - choutes-system-manager
+      - choutesos-desktop
+      - vulkan-swrast
       - choutesos-style
       - choutesos-archive
       - choutesos-taskmanager
