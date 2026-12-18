@@ -36,7 +36,7 @@ for f in "${medium:+${medium}/${base}/x86_64/airootfs.sfs}" /run/archiso/copytor
 done
 [[ -n "${sfs}" ]] || { echo "The system image (airootfs.sfs) was not found."; exit 1; }
 kernels="${medium:+${medium}/${base}/boot/x86_64}"
-[[ -n "${kernels}" && -f "${kernels}/vmlinuz-linux-lts" ]] || { echo "The kernel of the medium was not found."; exit 1; }
+[[ -n "${kernels}" && -f "${kernels}/vmlinuz-linux-choutes" ]] || { echo "The kernel of the medium was not found."; exit 1; }
 
 rm -rf "${out}"
 mkdir -p "${out}"

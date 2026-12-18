@@ -55,7 +55,8 @@ native:
   groups:
     base:
       - base
-      - linux-lts
+      - linux-choutes
+      - choutes-kernel-tools
       - linux-firmware
       - usb_modeswitch
       - amd-ucode
@@ -271,6 +272,7 @@ native:
       - choutes-cleaner
       - choutesos-ui
       - choutesos-icons
+      - choutes-system-manager
       - choutesos-style
       - choutesos-archive
       - choutesos-taskmanager

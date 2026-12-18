@@ -27,11 +27,10 @@ PKG_REPO="${CHOUTES_PKG_REPO:-${ROOT}/../choutes-pkgs/out/x86_64}"
 LOCAL_REPO="${CHOUTES_LOCAL_REPO:-${ROOT}/../localrepo/x86_64}"
 WORK="${CHOUTES_WORK:-${HOME}/choutes-work/iso-build}"
 RELENG="/usr/share/archiso/configs/releng"
-# The kernel of the image: the Arch Linux LTS kernel only, for the installer (also in the compatibility
-# mode). The Choutes Project kernel chosen in the installer is installed from the internet; linux-lts is
-# not kept on the installed system. The names are the pkgbase of the kernel packages.
-KERNEL="linux-lts"
-KERNEL_LTS="linux-lts"
+# The kernel of the image: the ChoutesOS kernel (linux-choutes), the same kernel as the installed system
+# (also in the compatibility mode, with nomodeset). The names are the pkgbase of the kernel package.
+KERNEL="linux-choutes"
+KERNEL_LTS="linux-choutes"
 PROFILE="${WORK}/profile"
 OUT="${WORK}/out"
 QUALITY=fast
@@ -122,7 +121,7 @@ mkdir -p "${CACHE}"
 sed -i "/^\[options\]/a CacheDir = ${CACHE}/" "${PROFILE}/pacman.conf"
 grep -q "^CacheDir = ${CACHE}/" "${PROFILE}/pacman.conf" || die "could not set the package cache"
 
-# Kernels: boot the Arch Linux LTS kernel.
+# Kernels: boot the ChoutesOS kernel (linux-choutes, one kernel for every processor; B68-B70).
 for file in "${PROFILE}"/efiboot/loader/entries/*.conf "${PROFILE}"/syslinux/*.cfg "${PROFILE}"/grub/*.cfg; do
   [[ -f "${file}" ]] || continue
   sed -i -E -e "s#/vmlinuz-linux([[:space:]]|\$)#/vmlinuz-${KERNEL}\1#g" \

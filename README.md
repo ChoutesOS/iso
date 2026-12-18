@@ -66,17 +66,17 @@ Images are named after the ChoutesOS version and the build ID, for example `chou
 
 ## Kernels
 
-The image boots `linux-lts` of Arch Linux; the installer installs ChoutesOS Modern or ChoutesOS LTS ([choutesos-kernel](https://github.com/ChoutesOS/choutesos-kernel)). The Arch Linux LTS kernel (`linux-lts`) is used by the compatibility mode of the boot menu. On x86-64-v3 processors the installation needs the internet and installs `linux-choutesproject`, which becomes the default; both LTS kernels stay installed.
+The image boots `linux-choutes`, the ChoutesOS kernel ([ChoutesOS/kernel](https://github.com/ChoutesOS/kernel)), the same kernel the installer leaves on the new system. There is one kernel; the compatibility mode of the boot menu starts it with basic graphics (`nomodeset`).
 
 ## Boot menu
 
-The boot menu of the image is shown for 10 seconds with two choices: install Choutes Project, or the compatibility mode (basic graphics with `nomodeset` and the Arch Linux LTS kernel) for computers or graphics cards that do not show the installer.
+The boot menu of the image has two choices: install ChoutesOS, or the compatibility mode (basic graphics with `nomodeset`) for computers or graphics cards that do not show the installer.
 
 ## Known limits
 
 - Secure Boot is not supported. Disable it in your firmware settings to boot the ISO.
 - The Plasma session is Wayland. A virtual machine needs a graphics device with KMS support, such as `virtio-vga`.
-- The default kernel needs a processor with x86-64-v2 support (Intel processors since 2008 and AMD processors since 2011, approximately). Use the LTS kernel entry on older processors; the installer then makes the LTS kernel the default.
+- The kernel is built for every 64-bit x86 processor (`x86-64`); faster code is chosen at start-up from the features of the processor.
 - Proprietary NVIDIA drivers are not included. The open-source Nouveau driver is used instead.
 
 ## Related repositories

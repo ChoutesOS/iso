@@ -48,8 +48,7 @@ printf 'level=%s\nuefi=%s\nsnapshot=%s\nnvidia=%s\n' "${level}" "${uefi}" "${sna
     [[ "${flags}" == *" ${f} "* ]] && echo "  ${f}: yes" || echo "  ${f}: no"
   done
   grep -E 'x86-64-v[234] ' <<<"${levels}" | sed 's/^ */  glibc: /'
-  if [[ "${level}" == v3 ]]; then echo "decision: choutesos-modern (every Modern requirement is met)"
-  else echo "decision: choutesos-lts (the processor level is ${level}; Modern needs x86-64-v3)"; fi
+  echo "decision: linux-choutes (one kernel for every x86-64 processor; processor level ${level:-v1})"
 } 2>/dev/null | sudo -n tee /run/choutes-cpu.log >/dev/null || true
 
 # The files of the installation medium for the installer (/run/choutes/medium): the system image and
