@@ -150,7 +150,7 @@ if PROFILE is not None:
          and not (PROFILE / "airootfs/usr/local/bin/choutes-remove-medium").exists(),
          "medium: no 'press ENTER' before the restart", "medium: still asks for ENTER")
     apps = (PROFILE / "applications.yaml").read_text(encoding="utf-8")
-    need("- choutesos-ui\n" in apps and "- choutesos-icons\n" in apps and "- choutes-welcome\n" not in apps,
+    need("- ui\n" in apps and "- icons\n" in apps and "- welcome\n" not in apps,
          "image: the ChoutesOS app and icons, no Welcome", "image: package list not changed")
 
 for x in ok:

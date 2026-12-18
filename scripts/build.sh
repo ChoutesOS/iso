@@ -285,7 +285,7 @@ done < "${PROFILE}/packages.x86_64"
 # The main Flatpak applications are on the medium (bundled: true in applications.yaml: ProtonPlus, Faugus
 # Launcher, Haruna, Gwenview, Okular, and more), so that the installer does not download them; the
 # others come from Flathub during or after the installation (online-update.sh of
-# choutes-calamares-config).
+# installer-config).
 mkdir -p "${OUT}"
 
 # The image version is the build date (YYYY.MM.DD). mkarchiso names the image after it and
@@ -295,11 +295,11 @@ mkdir -p "${OUT}"
 SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(date +%s)}"
 VERSION="$(date --date="@${SOURCE_DATE_EPOCH}" +%Y.%m.%d)"
 # Pack 320 (directive §1.4, §32.5, §37.3): the public version of ChoutesOS is a number (27, 27.1, ...)
-# from choutes-release, never a date; the build date is only the build ID of this image.
-release_pkg="$(ls "${PKG_REPO}"/choutes-release-[0-9]*.pkg.tar.zst 2>/dev/null | sort -V | tail -n 1)"
-[[ -n "${release_pkg}" ]] || die "choutes-release is not in ${PKG_REPO}"
+# from choutesos-release, never a date; the build date is only the build ID of this image.
+release_pkg="$(ls "${PKG_REPO}"/choutesos-release-[0-9]*.pkg.tar.zst 2>/dev/null | sort -V | tail -n 1)"
+[[ -n "${release_pkg}" ]] || die "choutesos-release is not in ${PKG_REPO}"
 PRODUCT_VERSION="$(bsdtar -xOf "${release_pkg}" usr/share/choutes/os-release 2>/dev/null | sed -n 's/^VERSION_ID=//p' | tr -d '"')"
-[[ "${PRODUCT_VERSION}" =~ ^[0-9]+(\.[0-9]+)?$ ]] || die "the ChoutesOS version of choutes-release is not a number such as 27 or 27.1: '${PRODUCT_VERSION}'"
+[[ "${PRODUCT_VERSION}" =~ ^[0-9]+(\.[0-9]+)?$ ]] || die "the ChoutesOS version of choutesos-release is not a number such as 27 or 27.1: '${PRODUCT_VERSION}'"
 BUILD_ID="$(date --date="@${SOURCE_DATE_EPOCH}" +%Y%m%d)"
 ISO_VERSION="${PRODUCT_VERSION}-private-test-${BUILD_ID}"
 sudo install -d "${PROFILE}/airootfs/etc/pacman.d/hooks"
@@ -310,7 +310,7 @@ sudo tee "${PROFILE}/airootfs/etc/pacman.d/hooks/zz-choutes-image-version.hook" 
 [Trigger]
 Operation = Install
 Type = Package
-Target = choutes-release
+Target = choutesos-release
 
 [Action]
 Description = Adding the build ID ${BUILD_ID} of this image to os-release...

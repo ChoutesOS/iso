@@ -28,8 +28,8 @@ P="$WORK/packages"; C="$WORK/installer"
 rm -rf "$P" "$C"
 git clone -q --branch "$BRANCH" https://github.com/ChoutesOS/packages.git "$P"
 git clone -q --branch "$BRANCH" https://github.com/ChoutesOS/installer.git "$C"
-calc="$(sed -n 's/^_commit=//p' "$P/packages/choutes-calamares-config/PKGBUILD")"
-git -C "$C" cat-file -e "${calc}^{commit}" 2>/dev/null || die "the installer commit ${calc} of choutes-calamares-config is not on GitHub"
+calc="$(sed -n 's/^_commit=//p' "$P/packages/installer-config/PKGBUILD")"
+git -C "$C" cat-file -e "${calc}^{commit}" 2>/dev/null || die "the installer commit ${calc} of installer-config is not on GitHub"
 echo "packages $(git -C "$P" log -1 --format='%h %s' | cut -c1-80)"
 echo "installer $(git -C "$C" log -1 --format='%h %s' | cut -c1-80) (recipe pins ${calc:0:7})"
 echo "iso $(git -C "$I" log -1 --format='%h %s' | cut -c1-80)"
@@ -40,11 +40,25 @@ for f in "$P"/packages/*/PKGBUILD; do
     while read -r d; do [ -n "$d" ] && deps+=("${d%%[<>=]*}"); done \
         < <(bash -c 'source "$1" >/dev/null 2>&1; printf "%s\n" "${depends[@]}" "${makedepends[@]}"' _ "$f")
 done
-mapfile -t want < <(printf '%s\n' "${deps[@]}" | grep -Ev '^(choutes|choutesos|plasma-setup|linux-choutes)' | sort -u)
+# The names of the ChoutesOS packages themselves (B65: most have no "choutes" prefix any more).
+mapfile -t ours < <(for f in "$P"/packages/*/PKGBUILD; do bash -c 'source "$1" >/dev/null 2>&1; printf "%s\n" "${pkgname[@]}"' _ "$f"; done | sort -u)
+mapfile -t want < <(printf '%s\n' "${deps[@]}" | grep -Ev '^(choutes|choutesos|plasma-setup|linux-choutes)' | grep -vxF -f <(printf '%s\n' "${ours[@]}") | sort -u)
 # Only what Arch has (a few depends are ChoutesOS packages or come from the AUR).
 avail=()
 for d in "${want[@]}"; do pacman -Si "$d" >/dev/null 2>&1 && avail+=("$d"); done
 pacman -S --noconfirm --needed "${avail[@]}" >/dev/null
+
+step "3b. Package names (B65): none of them is the name of an Arch package"
+clash=0
+for n in "${ours[@]}"; do
+    [ "$n" = plasma-setup ] && continue   # the KDE name on purpose: this build takes the place of the Arch one
+    if pacman -Si -- "$n" >/dev/null 2>&1; then echo "  $n: also a package of Arch Linux"; clash=$((clash + 1)); fi
+done
+[ "$clash" = 0 ] || die "$clash ChoutesOS package name(s) are taken by Arch Linux"
+# The AUR is only reported: packages of the choutes repository are never AUR (foreign) packages.
+aur="$(curl -fsS --max-time 20 "https://aur.archlinux.org/rpc/v5/info?$(printf 'arg[]=%s&' "${ours[@]}")" 2>/dev/null \
+       | jq -r '.results[]?.Name' 2>/dev/null | tr '\n' ' ')" || true
+echo "  ${#ours[@]} names checked against Arch Linux; also in the AUR (not used by ChoutesOS): ${aur:-none}"
 
 step "4. The ChoutesOS packages"
 OUTP="$WORK/out"; STAGE="$WORK/stage"; LOGS="$OUT/build-logs"
@@ -62,14 +76,14 @@ build_one() {
         echo FAILED; tail -n 60 "$LOGS/$p.log"; die "$p could not be built"
     fi
 }
-for p in choutesos-look choutesos-icons choutes-wallpapers choutes-release choutes-branding choutes-settings choutes-apps choutes-first-start \
-         choutes-kcmhost choutes-polkit-agent choutes-plasma-theme choutes-calamares-config choutesos-ui choutes-system-manager choutesos-desktop; do
+for p in look icons wallpapers choutesos-release branding printing settings apps first-start \
+         kcmhost polkit-agent theme installer-config ui system-manager choutesos-desktop; do
     build_one "$p"
 done
-build_one choutesos-archive
-for f in "$OUTP"/choutesos-archive-[0-9]*.pkg.tar.zst; do bsdtar -xf "$f" -C "$STAGE" --exclude .PKGINFO --exclude .BUILDINFO --exclude .MTREE --exclude .INSTALL; done
+build_one archive
+for f in "$OUTP"/archive-[0-9]*.pkg.tar.zst; do bsdtar -xf "$f" -C "$STAGE" --exclude .PKGINFO --exclude .BUILDINFO --exclude .MTREE --exclude .INSTALL; done
 chown -R builder: "$STAGE"
-for p in choutesos-style choutesos-files choutesos-taskmanager; do build_one "$p"; done
+for p in style files task-manager; do build_one "$p"; done
 rm -f "$OUTP"/*-debug-*.pkg.tar.zst
 ls "$OUTP" > "$OUT/packages.txt"
 
@@ -84,6 +98,26 @@ for c in check310.py check311.py check_look.py check321.py check322.py check324.
 run_check check327.py "$ROOT" "$I/profile"
 run_check check331.py "$ROOT" "$I/profile"
 for c in check335.py check336.py check338.py check339.py; do run_check "$c" "$ROOT"; done
+run_check check340.py "$ROOT" "$I/profile" "$P/packages"
+
+step "5b. Files starts (B05)"
+# The built Files, its archive engine and style, installed in this container like on a computer, and started
+# without a screen: it must still run after 15 seconds (a missing library or plugin stops it at once).
+pacman -U --noconfirm --needed "$OUTP"/archive-[0-9]*.pkg.tar.zst "$OUTP"/style-[0-9]*.pkg.tar.zst "$OUTP"/files-[0-9]*.pkg.tar.zst \
+    > "$TEST/files-install.txt" 2>&1 || { tail -n 30 "$TEST/files-install.txt"; fails=$((fails + 1)); }
+pacman -S --noconfirm --needed xorg-server-xvfb dbus >/dev/null 2>&1 || true
+missing="$(ldd /usr/bin/dolphin 2>&1 | grep 'not found' || true)"
+[ -z "$missing" ] || { echo "Files: libraries not found: $missing"; fails=$((fails + 1)); }
+d="$(sed -n 's/^Exec=//p' /usr/share/applications/org.kde.dolphin.desktop | head -n 1 | awk '{print $1}')"
+[ "$d" = dolphin ] || { echo "Files: the menu entry starts '$d', not dolphin"; fails=$((fails + 1)); }
+install -d -m 700 -o builder /tmp/xdg-builder
+set +e
+runuser -u builder -- env HOME=/home/builder XDG_RUNTIME_DIR=/tmp/xdg-builder QT_QPA_PLATFORM=offscreen \
+    dbus-run-session -- timeout 15 dolphin /home/builder > "$TEST/files-start.txt" 2>&1
+rc=$?
+set -e
+if [ "$rc" = 124 ]; then echo "ok    Files runs (stopped after 15 s)"
+else echo "Files stopped by itself (exit $rc):"; tail -n 40 "$TEST/files-start.txt"; fails=$((fails + 1)); fi
 [ "$fails" = 0 ] || die "$fails check(s) failed (see above)"
 
 # The image is made only at the end of the project (master package, runbook section 5): every push builds and checks
@@ -112,19 +146,21 @@ echo "kernel run $run" > "$OUT/kernel.txt"; ls "$KOUT" >> "$OUT/kernel.txt"
 step "7. The private package repository"
 PRIV="$WORK/private-repo"; rm -rf "$PRIV"; mkdir -p "$PRIV/pub" "$PRIV/repo"
 export GNUPGHOME="$WORK/gnupg"; rm -rf "$GNUPGHOME"; mkdir -m 700 "$GNUPGHOME"
-gpg --batch --quiet --import "$P"/packages/choutes-keyring/*.gpg
-gpg --batch --list-keys --with-colons | grep -q "$KEY_FPR" || die "the ChoutesOS signing key is not in choutes-keyring"
+gpg --batch --quiet --import "$P"/packages/choutesos-keyring/*.gpg
+gpg --batch --list-keys --with-colons | grep -q "$KEY_FPR" || die "the ChoutesOS signing key is not in choutesos-keyring"
 for kind in db files; do
     curl -fsSL -o "$PRIV/pub/choutes.$kind.tar.zst" "$URL/choutes.$kind.tar.zst"
     curl -fsSL -o "$PRIV/pub/choutes.$kind.tar.zst.sig" "$URL/choutes.$kind.tar.zst.sig"
     gpg --batch --verify "$PRIV/pub/choutes.$kind.tar.zst.sig" "$PRIV/pub/choutes.$kind.tar.zst" 2>/dev/null || die "the published $kind is not signed"
 done
 bsdtar -xf "$PRIV/pub/choutes.db.tar.zst" -C "$PRIV/pub"
+for f in "$OUTP"/*.pkg.tar.zst; do bsdtar -xOf "$f" .PKGINFO | sed -n 's/^replaces = //p' | sed 's/[<>=].*//'; done | sort -u > "$WORK/replaced.txt"
 n=0
 for desc in "$PRIV"/pub/*/desc; do
     f="$(awk 'f{print;exit} /^%FILENAME%$/{f=1}' "$desc")"
     name="$(awk 'f{print;exit} /^%NAME%$/{f=1}' "$desc")"
     ls "$OUTP/$name"-[0-9]*.pkg.tar.zst >/dev/null 2>&1 && continue
+    grep -qxF -- "$name" "$WORK/replaced.txt" && continue   # an old name of a package built here (B65)
     case "$name" in linux-choutes*|choutesos-modern*|choutesos-lts*|linux-choutesproject*|choutes-cursors) continue ;; esac
     curl -fsSL --retry 3 -o "$PRIV/repo/$f" "$URL/$f" && curl -fsSL --retry 3 -o "$PRIV/repo/$f.sig" "$URL/$f.sig"
     gpg --batch --verify "$PRIV/repo/$f.sig" "$PRIV/repo/$f" 2>/dev/null || die "$f is not signed by ChoutesOS"

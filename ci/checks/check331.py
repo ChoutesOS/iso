@@ -66,7 +66,7 @@ need("def supervise" in ui and "--disable-gpu" in ui, "ChoutesOS app: starts aga
 need("o.refresh_catalogs()" in text("usr/lib/choutes/ui/cui/update.py"), "Software: downloads the Flathub and FlatPark lists",
      "Software does not download its app lists")
 # The licences of the ported apps are kept (GPL)
-for p in ("choutesos-files", "choutesos-style", "choutesos-archive", "choutesos-taskmanager"):
+for p in ("files", "style", "archive", "task-manager"):
     need(bool(found(f"usr/share/licenses/{p}/*")), f"{p}: licence kept", f"{p}: the licence is missing")
 # No name of the source project in names or text (copyright lines and the authors' credits stay, as the GPL asks)
 pat = re.compile(r"(?<![a-z])raye|raye(?![a-z])", re.I)   # not "grayed"
@@ -111,8 +111,8 @@ for p in ROOT.rglob("*"):
 need(not hits, "no old project name in the files", f"old project name in {len(hits)} files: {hits[:10]}")
 # The image: Files instead of Dolphin
 apps = (PROFILE / "applications.yaml").read_text(encoding="utf-8")
-need("package: choutesos-files" in apps and "package: dolphin," not in apps and "\n      - dolphin\n" not in apps,
+need("package: files" in apps and "package: dolphin," not in apps and "\n      - dolphin\n" not in apps,
      "image: Files instead of Dolphin", "the image still lists Dolphin")
-need(all(f"\n      - {p}\n" in apps for p in ("choutesos-style", "choutesos-archive", "choutesos-taskmanager")),
+need(all(f"\n      - {p}\n" in apps for p in ("style", "archive", "task-manager")),
      "image: style, archive engine and Task Manager", "the image misses a ported app")
 sys.exit(1 if bad else 0)
