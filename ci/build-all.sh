@@ -31,6 +31,7 @@ calc="$(sed -n 's/^_commit=//p' "$P/packages/installer-config/PKGBUILD")"
 git -C "$C" cat-file -e "${calc}^{commit}" 2>/dev/null || die "the installer commit ${calc} of installer-config is not on GitHub"
 echo "packages $(git -C "$P" log -1 --format='%h %s' | cut -c1-80)"
 echo "installer $(git -C "$C" log -1 --format='%h %s' | cut -c1-80) (recipe pins ${calc:0:7})"
+git config --global --add safe.directory "$I"   # the folder belongs to the user outside the container
 echo "iso $(git -C "$I" log -1 --format='%h %s' | cut -c1-80)"
 
 step "3. Build tools of every ChoutesOS package"
