@@ -110,7 +110,7 @@ build_one() {
     fi
 }
 for p in choutesos-keyring look icons wallpapers choutesos-release branding printing settings apps first-start plasma-setup \
-         kcmhost polkit-agent theme installer-config ui system-manager choutesos-desktop choutesos-shell \
+         kcmhost polkit-agent theme installer-config ui system-manager choutesos-desktop \
          choutesos-installer-next; do
     build_one "$p"
 done
