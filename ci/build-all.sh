@@ -96,7 +96,7 @@ build_one() {
         echo FAILED; tail -n 60 "$LOGS/$p.log"; die "$p could not be built"
     fi
 }
-for p in look icons wallpapers choutesos-release branding printing settings apps first-start \
+for p in choutesos-keyring look icons wallpapers choutesos-release branding printing settings apps first-start plasma-setup \
          kcmhost polkit-agent theme installer-config ui system-manager choutesos-desktop choutesos-shell \
          choutesos-installer-next; do
     build_one "$p"
