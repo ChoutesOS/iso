@@ -18,6 +18,7 @@ die() { echo "STOP: $*"; exit 1; }
 # On the owner's computer (not root; started by build-iso.sh) nothing is installed: missing tools are listed with
 # the pacman line to install them, and the builds run as this user. In the CI container (root) everything is installed.
 HOST=0; [ "$(id -u)" = 0 ] || HOST=1
+asroot() { if [ "$HOST" = 1 ]; then sudo "$@"; else "$@"; fi; }   # files the image build leaves to root
 asb() { if [ "$HOST" = 1 ]; then "$@"; else runuser -u builder -- "$@"; fi; }   # run as the build user
 need_pkgs() {   # host: stop with the install line when packages are missing
     local miss; miss="$(pacman -T "$@" 2>/dev/null | tr '\n' ' ')" || true
@@ -216,7 +217,7 @@ asb env CHOUTES_LOCAL_REPO="$LOCAL" CHOUTES_AUR_DIR="$WORK/aur" bash "$I/scripts
 tail -n 5 "$LOGS/aur.log"
 
 step "9. The image"
-ISOW="$WORK/iso"; rm -rf "$ISOW"
+ISOW="$WORK/iso"; asroot rm -rf "$ISOW"
 rm -rf "$I/profile/airootfs/opt/choutes-private"
 mkdir -p "$I/profile/airootfs/opt/choutes-private/kernels"
 cp "$KOUT"/*.pkg.tar.zst "$I/profile/airootfs/opt/choutes-private/kernels/"
@@ -228,14 +229,14 @@ rm -f "$I"/profile/airootfs/opt/choutes-private/kernels/*nvidia-580xx*
     > "$LOGS/image.log" 2>&1 || { tail -n 80 "$LOGS/image.log"; die "the image could not be built"; }
 rm -rf "$I/profile/airootfs/opt/choutes-private"
 ISO="$(ls -t "$ISOW"/out/choutesos-*.iso | head -n 1)"
-mv "$ISO" "$ISO.sha256" "$OUT/" 2>/dev/null || mv "$ISO" "$OUT/"
+asroot mv "$ISO" "$OUT/"; asroot rm -f "$ISO.sha256"; asroot chown "$(id -u):$(id -g)" "$OUT/$(basename "$ISO")"
 ISO="$OUT/$(basename "$ISO")"
 (cd "$OUT" && sha256sum "$(basename "$ISO")" > "$(basename "$ISO").sha256")
 cp "$ISOW"/out/*.applications.lock "$OUT/" 2>/dev/null || true
 python3 -I "$K/inventory320.py" "$ISOW/work/iso/arch/pkglist.x86_64.txt" "$ISOW/profile/packages.x86_64" \
     "$(ls "$OUT"/*.applications.lock 2>/dev/null | head -n 1)" "$TEST" || echo "the package inventory found something to look at"
 echo "ok    $(basename "$ISO") $(du -h "$ISO" | cut -f1), $(stat -c %s "$ISO") bytes"
-rm -rf "$ISOW/work"
+asroot rm -rf "$ISOW/work"
 
 step "10. Start test in QEMU"
 bash "$K/boot_test.sh" "$ISO" "$TEST" || echo "the start test did not finish (see the pictures and qemu.log)"
