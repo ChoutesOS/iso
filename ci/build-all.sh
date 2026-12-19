@@ -69,7 +69,10 @@ step "3b. Package names (B65): none of them is the name of an Arch package"
 clash=0
 for n in "${ours[@]}"; do
     [ "$n" = plasma-setup ] && continue   # the KDE name on purpose: this build takes the place of the Arch one
-    if pacman -Si -- "$n" >/dev/null 2>&1; then echo "  $n: also a package of Arch Linux"; clash=$((clash + 1)); fi
+    # Only the Arch repositories: a computer with the ChoutesOS repository configured finds our own packages there.
+    for r in core extra multilib; do
+        if pacman -Si -- "$r/$n" >/dev/null 2>&1; then echo "  $n: also a package of Arch Linux ($r)"; clash=$((clash + 1)); fi
+    done
 done
 [ "$clash" = 0 ] || die "$clash ChoutesOS package name(s) are taken by Arch Linux"
 # The AUR is only reported: packages of the choutes repository are never AUR (foreign) packages.
