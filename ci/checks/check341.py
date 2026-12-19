@@ -70,5 +70,11 @@ for p in ROOT.rglob("*"):
         left.append(str(p.relative_to(ROOT)))
 need(not left, '"Choutes Project" in no binary', f'"Choutes Project" in binaries: {left[:6]}')
 
+# Owner, 19 Dec 2026: no Flatpak runtimes on the medium; Gwenview, Haruna and KCalc are native.
+apps = (Path(__file__).resolve().parents[2] / "profile/applications.yaml").read_text()
+need("  applications: []" in apps and all(f"\n      - {a}\n" in apps for a in ("gwenview", "haruna", "kcalc")),
+     "size: no bundled Flatpaks; Gwenview, Haruna, KCalc are native packages",
+     "size: the image still bundles Flatpaks or misses the native apps")
+
 print(f"check341: {fails} failed")
 sys.exit(1 if fails else 0)

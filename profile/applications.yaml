@@ -21,10 +21,9 @@ flatpak:
   remotes:
     - name: flathub
       url: https://dl.flathub.org/repo/flathub.flatpakrepo
-  applications:
-    - {name: Gwenview, id: org.kde.gwenview, remote: flathub, branch: stable, mandatory: true, purpose: Image viewer, bundled: true}
-    - {name: Haruna, id: org.kde.haruna, remote: flathub, branch: stable, mandatory: true, purpose: Video player, bundled: true}
-    - {name: KCalc, id: org.kde.kcalc, remote: flathub, branch: stable, mandatory: true, purpose: Calculator, bundled: true}
+  # Owner, 19 Dec 2026: no Flatpak on the medium (two runtimes for three apps cost ~0.7 GB);
+  # Gwenview, Haruna and KCalc are native packages below. Flathub stays set up for Software.
+  applications: []
   extensions: []
     # One branch for every freedesktop runtime version that the bundled applications use.
 
@@ -40,6 +39,9 @@ native:
     - {name: GNOME Disks, package: gnome-disk-utility, source: arch, mandatory: true, reason: Disk management (maintainer list)}
     - {name: GParted, package: gparted, source: arch, mandatory: true, reason: Partition editor of the installation medium (removed from the installed system)}
     - {name: Btrfs Assistant, package: btrfs-assistant, source: arch, mandatory: true, reason: Snapshots}
+    - {name: Gwenview, package: gwenview, source: arch, mandatory: true, reason: Image viewer; native, reuses Qt/KDE of the image (owner, 19 Dec 2026)}
+    - {name: Haruna, package: haruna, source: arch, mandatory: true, reason: Video player; native, reuses Qt/KDE of the image (owner, 19 Dec 2026)}
+    - {name: KCalc, package: kcalc, source: arch, mandatory: true, reason: Calculator; native, reuses Qt/KDE of the image (owner, 19 Dec 2026)}
 
   # AUR packages, built as a normal user before the image and served from the local
   # repository choutes-local. Versions are pinned; scripts/build-aur.sh checks out the
@@ -247,6 +249,9 @@ native:
       - flatpak
       - helium-browser-bin
       - paru-bin
+      - gwenview
+      - haruna
+      - kcalc
     snapshots-and-tuning:
       - snapper
       - snap-pac

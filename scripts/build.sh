@@ -323,8 +323,12 @@ echo "==> ChoutesOS ${PRODUCT_VERSION}, private test image, build ID ${BUILD_ID}
 rm -f "${OUT}/choutesos-${ISO_VERSION}-x86_64.iso" "${OUT}/choutesos-${ISO_VERSION}-x86_64.iso.sha256" \
       "${OUT}/choutesos-${ISO_VERSION}-x86_64.applications.lock"
 
-echo "==> Flatpak applications on the medium"
 lock="${OUT}/choutesos-${ISO_VERSION}-x86_64.applications.lock"
+if [[ -z "$(CHOUTES_BUNDLED_ONLY=1 python3 "${ROOT}/scripts/manifest.py" "${MANIFEST}" flatpaks)" ]]; then
+  echo "==> No Flatpak applications on the medium (applications.yaml)"
+  : > "${lock}"
+else
+echo "==> Flatpak applications on the medium"
 sudo env CHOUTES_BUNDLED_ONLY=1 bash "${ROOT}/scripts/prepare-flatpaks.sh" "${MANIFEST}" "${FLATPAK_ROOT}" "${lock}" \
   || die "the Flatpak applications for the medium could not be prepared"
 sudo install -d "${PROFILE}/airootfs/var/lib"
@@ -332,7 +336,7 @@ sudo tar --zstd -cpf "${PROFILE}/airootfs/var/lib/choutes-flatpak.tar.zst" -C "$
   || die "the Flatpak applications could not be packed"
 sudo tee "${PROFILE}/airootfs/etc/pacman.d/hooks/50-choutes-flatpak.hook" >/dev/null <<'HOOK'
 # remove from airootfs!
-# Unpacks the main Flatpak applications of Choutes Project into the image.
+# Unpacks the main Flatpak applications of ChoutesOS into the image.
 
 [Trigger]
 Operation = Install
@@ -340,13 +344,14 @@ Type = Package
 Target = flatpak
 
 [Action]
-Description = Unpacking the Flatpak applications of Choutes Project...
+Description = Unpacking the Flatpak applications of ChoutesOS...
 When = PostTransaction
 Depends = tar
 Depends = zstd
 Exec = /bin/sh -c "test -f /var/lib/choutes-flatpak.tar.zst && mkdir -p /var/lib/flatpak && tar --zstd -xpf /var/lib/choutes-flatpak.tar.zst --numeric-owner -C /var/lib/flatpak && rm -f /var/lib/choutes-flatpak.tar.zst"
 HOOK
 du -h "${PROFILE}/airootfs/var/lib/choutes-flatpak.tar.zst" | cut -f1 | sed 's/^/    packed: /'
+fi
 
 echo "==> Building the ISO (${QUALITY} compression)"
 # Packages of the Choutes Project repository are rebuilt with the same version; a cached copy of an
