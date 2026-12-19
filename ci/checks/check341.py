@@ -75,6 +75,11 @@ apps = (Path(__file__).resolve().parents[2] / "profile/applications.yaml").read_
 need("  applications: []" in apps and all(f"\n      - {a}\n" in apps for a in ("gwenview", "haruna", "kcalc")),
      "size: no bundled Flatpaks; Gwenview, Haruna, KCalc are native packages",
      "size: the image still bundles Flatpaks or misses the native apps")
+need(not re.search(r"^\s+- (wine|wine-mono|wine-gecko|winetricks)\s*$", apps, re.M),
+     "size: Wine is installed on demand, not on the medium", "size: Wine is still on the medium")
+build = (Path(__file__).resolve().parents[1] / "build-all.sh").read_text()
+need("kernels/*nvidia-580xx*" in build, "size: only the NVIDIA 620 driver on the medium",
+     "size: the NVIDIA 580 driver is still copied to the medium")
 
 print(f"check341: {fails} failed")
 sys.exit(1 if fails else 0)

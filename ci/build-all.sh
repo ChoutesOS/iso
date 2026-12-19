@@ -183,6 +183,9 @@ ISOW="$WORK/iso"; rm -rf "$ISOW"
 rm -rf "$I/profile/airootfs/opt/choutes-private"
 mkdir -p "$I/profile/airootfs/opt/choutes-private/kernels"
 cp "$KOUT"/*.pkg.tar.zst "$I/profile/airootfs/opt/choutes-private/kernels/"
+# Owner, 19 Dec 2026 (image at most 3.0 GB): only the 620 open driver offline; 580 (GTX 750 to GTX 10) comes
+# from Settings > Drivers after the installation (install-kernel.sh says so when its files are missing).
+rm -f "$I"/profile/airootfs/opt/choutes-private/kernels/*nvidia-580xx*
 (cd "$I" && CHOUTES_PKG_REPO="$PRIV/repo" CHOUTES_LOCAL_REPO="$LOCAL" CHOUTES_WORK="$ISOW" CHOUTES_UNSIGNED_TEST=1 \
     CHOUTES_ARCHIVE_SERVERS="https://packages.choutes.com/archive https://archive.archlinux.org" bash scripts/build.sh) \
     > "$LOGS/image.log" 2>&1 || { tail -n 80 "$LOGS/image.log"; die "the image could not be built"; }

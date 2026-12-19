@@ -224,10 +224,7 @@ native:
       - vulkan-tools
       - mesa-utils
     gaming:
-      - wine
-      - wine-mono
-      - wine-gecko
-      - winetricks
+      # Owner, 19 Dec 2026 (image at most 3.0 GB): Wine is installed on demand by Windows apps.
       - lib32-pipewire
       - lib32-alsa-plugins
       - lib32-libpulse
