@@ -139,11 +139,12 @@ for dirpath, dirnames, filenames in os.walk(ROOT):
         t = data.decode("utf-8", "replace")
         if OLD in t:
             for line in t.splitlines():
-                if OLD in line and "Choutes Project <" not in line and "users.noreply.github.com" not in line:
+                if OLD in line and "Choutes Project <" not in line and "users.noreply.github.com" not in line \
+                        and not line.startswith("VENDOR_NAME="):   # the maintainer in os-release
                     left.append(f"{p.relative_to(ROOT)}: {line.strip()[:120]}")
         if FOREIGN.search(t):
             foreign.append(str(p.relative_to(ROOT)))
-need(not left, '"Choutes Project" nowhere (only the signing key)', f'"Choutes Project" still in {len(left)} lines, e.g. ' + "; ".join(left[:4]))
+need(not left, '"Choutes Project" nowhere (only the maintainer: signing key, os-release VENDOR_NAME)', f'"Choutes Project" still in {len(left)} lines, e.g. ' + "; ".join(left[:4]))
 need(not foreign, "no foreign assistant names in the files", "a foreign name is in: " + ", ".join(foreign[:5]))
 if PROFILE is not None:
     need(not (PROFILE / "airootfs/etc/systemd/system/choutes-remove-medium.service").exists()
