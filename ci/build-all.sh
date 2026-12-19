@@ -217,7 +217,7 @@ asb env CHOUTES_LOCAL_REPO="$LOCAL" CHOUTES_AUR_DIR="$WORK/aur" bash "$I/scripts
 tail -n 5 "$LOGS/aur.log"
 
 step "9. The image"
-ISOW="$WORK/iso"; asroot rm -rf "$ISOW"
+ISOW="$WORK/iso"   # scripts/build.sh cleans its own work folder; its Arch package cache is kept for the next run
 rm -rf "$I/profile/airootfs/opt/choutes-private"
 mkdir -p "$I/profile/airootfs/opt/choutes-private/kernels"
 cp "$KOUT"/*.pkg.tar.zst "$I/profile/airootfs/opt/choutes-private/kernels/"
@@ -236,6 +236,7 @@ cp "$ISOW"/out/*.applications.lock "$OUT/" 2>/dev/null || true
 python3 -I "$K/inventory320.py" "$ISOW/work/iso/arch/pkglist.x86_64.txt" "$ISOW/profile/packages.x86_64" \
     "$(ls "$OUT"/*.applications.lock 2>/dev/null | head -n 1)" "$TEST" || echo "the package inventory found something to look at"
 echo "ok    $(basename "$ISO") $(du -h "$ISO" | cut -f1), $(stat -c %s "$ISO") bytes"
+[ "$(stat -c %s "$ISO")" -le 3000000000 ] || echo "FAIL  the image is over 3.0 GB (the hard maximum of the master package)"
 asroot rm -rf "$ISOW/work"
 
 step "10. Start test in QEMU"
