@@ -101,6 +101,7 @@ run_check check331.py "$ROOT" "$I/profile"
 for c in check335.py check336.py check338.py check339.py; do run_check "$c" "$ROOT"; done
 run_check check340.py "$ROOT" "$I/profile" "$P/packages"
 run_check check341.py "$ROOT" "$P/packages"
+run_check check342.py "$ROOT" "$P/packages"
 
 step "5b. Files starts (B05)"
 # The built Files, its archive engine and style, installed in this container like on a computer, and started
