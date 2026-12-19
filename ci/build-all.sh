@@ -8,7 +8,6 @@
 set -euo pipefail
 I="$(cd "$1" && pwd)"; WORK="$2"; OUT="$3"
 BRANCH="${CHOUTES_BRANCH:-choutesos-next}"
-KREPO="ChoutesOS/kernel"
 URL="https://github.com/ChoutesOS/packages/releases/download/repo-x86_64"
 KEY_FPR="45EE66CD70D6F24F3188C04B9E96425D7F3A3F8A"
 mkdir -p "$WORK" "$OUT"
@@ -130,23 +129,9 @@ if [ "${CHOUTES_IMAGE:-no}" != yes ]; then
     exit 0
 fi
 
-step "6. The kernel linux-choutes (GitHub Actions of $KREPO)"
-KOUT="$WORK/kernel"; rm -rf "$KOUT"; mkdir -p "$KOUT"
-run=""
-for r in $(gh run list -R "$KREPO" --workflow choutes-kernel.yml --branch main --limit 30 --json databaseId,conclusion \
-           --jq '.[] | select(.conclusion == "success") | .databaseId'); do
-    if gh api "repos/$KREPO/actions/runs/$r/artifacts" --jq '.artifacts[] | select(.name=="choutes-kernel-unsigned" and .expired==false) | .id' | grep -q .; then
-        run="$r"; break
-    fi
-done
-[ -n "$run" ] || die "no finished build of linux-choutes with its packages in the last 14 days: start one at https://github.com/$KREPO/actions"
-gh run download "$run" -R "$KREPO" -n choutes-kernel-unsigned -D "$KOUT"
-(cd "$KOUT" && sha256sum -c --quiet SHA256SUMS) || die "a kernel package is damaged"
-ls "$KOUT"/linux-choutes-[0-9]*.pkg.tar.zst >/dev/null || die "linux-choutes is missing in run $run"
-echo "kernel from https://github.com/$KREPO/actions/runs/$run: $(ls "$KOUT"/linux-choutes-[0-9]*.pkg.tar.zst | xargs -n1 basename)"
-echo "kernel run $run" > "$OUT/kernel.txt"; ls "$KOUT" >> "$OUT/kernel.txt"
-
-step "7. The private package repository"
+step "6. The kernel linux-choutes and its NVIDIA drivers (published ChoutesOS repository)"
+# The owner, 19 Dec 2026: the kernel packages are already published (packages.choutes.com = $URL); take them
+# from there, checked against the signed database and their signatures. No kernel build here.
 PRIV="$WORK/private-repo"; rm -rf "$PRIV"; mkdir -p "$PRIV/pub" "$PRIV/repo"
 export GNUPGHOME="$WORK/gnupg"; rm -rf "$GNUPGHOME"; mkdir -m 700 "$GNUPGHOME"
 gpg --batch --quiet --import "$P"/packages/choutesos-keyring/*.gpg
@@ -157,6 +142,20 @@ for kind in db files; do
     gpg --batch --verify "$PRIV/pub/choutes.$kind.tar.zst.sig" "$PRIV/pub/choutes.$kind.tar.zst" 2>/dev/null || die "the published $kind is not signed"
 done
 bsdtar -xf "$PRIV/pub/choutes.db.tar.zst" -C "$PRIV/pub"
+KOUT="$WORK/kernel"; rm -rf "$KOUT"; mkdir -p "$KOUT"
+for desc in "$PRIV"/pub/*/desc; do
+    name="$(awk 'f{print;exit} /^%NAME%$/{f=1}' "$desc")"
+    case "$name" in linux-choutes*|choutes-kernel-tools|*nvidia-*xx*) ;; *) continue ;; esac
+    f="$(awk 'f{print;exit} /^%FILENAME%$/{f=1}' "$desc")"
+    curl -fsSL --retry 3 -o "$KOUT/$f" "$URL/$f" && curl -fsSL --retry 3 -o "$KOUT/$f.sig" "$URL/$f.sig" || die "$f could not be downloaded"
+    gpg --batch --verify "$KOUT/$f.sig" "$KOUT/$f" 2>/dev/null || die "$f is not signed by ChoutesOS"
+    rm -f "$KOUT/$f.sig"
+done
+ls "$KOUT"/linux-choutes-[0-9]*.pkg.tar.zst >/dev/null 2>&1 || die "linux-choutes is not in the published repository"
+echo "kernel from $URL: $(cd "$KOUT" && ls | tr '\n' ' ')"
+{ echo "kernel from $URL"; ls "$KOUT"; } > "$OUT/kernel.txt"
+
+step "7. The private package repository"
 for f in "$OUTP"/*.pkg.tar.zst; do bsdtar -xOf "$f" .PKGINFO | sed -n 's/^replaces = //p' | sed 's/[<>=].*//'; done | sort -u > "$WORK/replaced.txt"
 n=0
 for desc in "$PRIV"/pub/*/desc; do
@@ -164,7 +163,7 @@ for desc in "$PRIV"/pub/*/desc; do
     name="$(awk 'f{print;exit} /^%NAME%$/{f=1}' "$desc")"
     ls "$OUTP/$name"-[0-9]*.pkg.tar.zst >/dev/null 2>&1 && continue
     grep -qxF -- "$name" "$WORK/replaced.txt" && continue   # an old name of a package built here (B65)
-    case "$name" in linux-choutes*|choutesos-modern*|choutesos-lts*|linux-choutesproject*|choutes-cursors) continue ;; esac
+    case "$name" in linux-choutes*|choutes-kernel-tools|*nvidia-*xx*|choutesos-modern*|choutesos-lts*|linux-choutesproject*|choutes-cursors) continue ;; esac
     curl -fsSL --retry 3 -o "$PRIV/repo/$f" "$URL/$f" && curl -fsSL --retry 3 -o "$PRIV/repo/$f.sig" "$URL/$f.sig"
     gpg --batch --verify "$PRIV/repo/$f.sig" "$PRIV/repo/$f" 2>/dev/null || die "$f is not signed by ChoutesOS"
     n=$((n + 1))
