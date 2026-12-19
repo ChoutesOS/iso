@@ -42,7 +42,8 @@ jobs:
           CHOUTES_IMAGE: ${{ inputs.image || 'no' }}
         run: |
           kvm=""; [ -e /dev/kvm ] && kvm="--device /dev/kvm"
-          sudo docker run --rm --privileged $kvm -e GH_TOKEN -e CHOUTES_IMAGE -v "$PWD:/iso" -v /mnt/work:/work -v /mnt/out:/out \
+          # sudo drops the environment; keep the two variables docker passes on
+          sudo --preserve-env=GH_TOKEN,CHOUTES_IMAGE docker run --rm --privileged $kvm -e GH_TOKEN -e CHOUTES_IMAGE -v "$PWD:/iso" -v /mnt/work:/work -v /mnt/out:/out \
             archlinux:latest bash /iso/ci/build-all.sh /iso /work /out
       - name: Results
         if: always()
