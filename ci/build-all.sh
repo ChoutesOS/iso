@@ -85,13 +85,25 @@ OUTP="$WORK/out"; STAGE="$WORK/stage"; LOGS="$OUT/build-logs"
 rm -rf "$OUTP" "$STAGE"; mkdir -p "$OUTP" "$STAGE" "$LOGS" "$WORK/build" "$WORK/srcdest"
 [ "$HOST" = 1 ] || chown -R builder: "$WORK" "$OUT"
 export MAKEFLAGS="-j$(nproc)"
+# A package whose recipe folder did not change since the last run is taken from the cache (no new build).
+CACHE="$WORK/pkgcache"; mkdir -p "$CACHE"
 build_one() {
-    local p="$1"
+    local p="$1" tree
     printf '  %-26s ' "$p"
+    tree="$(git -C "$P" rev-parse "HEAD:packages/$p")"
+    if compgen -G "$CACHE/$p/$tree/*.pkg.tar.zst" >/dev/null; then
+        cp "$CACHE/$p/$tree"/*.pkg.tar.zst "$OUTP/"; echo "built before (same recipe)"; return
+    fi
+    touch "$CACHE/.stamp"; sleep 1
     if asb env BUILDDIR="$WORK/build" PKGDEST="$OUTP" SRCDEST="$WORK/srcdest" CHOUTES_STAGE="$STAGE" \
             CHOUTES_CALAMARES_CONFIG_URL="https://github.com/ChoutesOS/installer.git" MAKEFLAGS="$MAKEFLAGS" \
             bash -c "cd '$P/packages/$p' && makepkg -f -d -C --noconfirm --nosign" >"$LOGS/$p.log" 2>&1; then
         echo built
+        rm -rf "$CACHE/$p"; mkdir -p "$CACHE/$p/$tree"
+        for f in "$OUTP"/*.pkg.tar.zst; do
+            [ "$f" -nt "$CACHE/.stamp" ] || continue   # only the files this build made
+            case "$f" in *-debug-*) ;; *) cp "$f" "$CACHE/$p/$tree/" ;; esac
+        done
     else
         echo FAILED; tail -n 60 "$LOGS/$p.log"; die "$p could not be built"
     fi
