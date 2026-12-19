@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# ChoutesOS 27 test image, built from GitHub only (.github/workflows/choutesos-27.yml runs this in an Arch Linux
+# ChoutesOS 27 test image (.github/workflows/choutesos-27.yml runs this in an Arch Linux container; build-iso.sh on the
+# owner's computer). Built from GitHub sources
 # container): the ChoutesOS packages of ChoutesOS/packages (branch choutesos-next) and their checks, the one kernel
 # linux-choutes of ChoutesOS/kernel (its GitHub Actions build), the published packages of the ChoutesOS repository
 # (signatures checked), the AUR packages of the image, the image itself and a start test in QEMU.
@@ -14,13 +15,29 @@ mkdir -p "$WORK" "$OUT"
 step() { printf '\n== %s (%s)\n' "$*" "$(date -u +%H:%M)"; }
 die() { echo "STOP: $*"; exit 1; }
 
+# On the owner's computer (not root; started by build-iso.sh) nothing is installed: missing tools are listed with
+# the pacman line to install them, and the builds run as this user. In the CI container (root) everything is installed.
+HOST=0; [ "$(id -u)" = 0 ] || HOST=1
+asb() { if [ "$HOST" = 1 ]; then "$@"; else runuser -u builder -- "$@"; fi; }   # run as the build user
+need_pkgs() {   # host: stop with the install line when packages are missing
+    local miss; miss="$(pacman -T "$@" 2>/dev/null | tr '\n' ' ')" || true
+    [ -z "$miss" ] || die "missing on this computer; install them, then run again:  sudo pacman -S --needed $miss"
+}
+
 step "1. Tools"
+if [ "$HOST" = 1 ]; then
+    need_pkgs base-devel git archiso flatpak ostree python-yaml python-pyqt6 python-pyqt6-webengine libxcursor imagemagick \
+        edk2-ovmf rust cmake extra-cmake-modules jq zip
+    command -v qemu-system-x86_64 >/dev/null || die "missing on this computer; install it, then run again:  sudo pacman -S --needed qemu-base"
+    grep -q '^\[multilib\]' /etc/pacman.conf || die "enable [multilib] in /etc/pacman.conf, then run again"
+else
 sed -i 's/^#\?ParallelDownloads.*/ParallelDownloads = 8/' /etc/pacman.conf
 grep -q '^\[multilib\]' /etc/pacman.conf || printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> /etc/pacman.conf
 pacman -Syu --noconfirm --needed base-devel git sudo archiso flatpak ostree python-yaml python-pyqt6 python-pyqt6-webengine \
     libxcursor imagemagick qemu-base edk2-ovmf rust cmake extra-cmake-modules github-cli jq zip >/dev/null
 useradd -m builder 2>/dev/null || true
 echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
+fi
 
 step "2. Sources"
 P="$WORK/packages"; C="$WORK/installer"
@@ -31,7 +48,7 @@ calc="$(sed -n 's/^_commit=//p' "$P/packages/installer-config/PKGBUILD")"
 git -C "$C" cat-file -e "${calc}^{commit}" 2>/dev/null || die "the installer commit ${calc} of installer-config is not on GitHub"
 echo "packages $(git -C "$P" log -1 --format='%h %s' | cut -c1-80)"
 echo "installer $(git -C "$C" log -1 --format='%h %s' | cut -c1-80) (recipe pins ${calc:0:7})"
-git config --global --add safe.directory "$I"   # the folder belongs to the user outside the container
+[ "$HOST" = 1 ] || git config --global --add safe.directory "$I"   # the folder belongs to the user outside the container
 echo "iso $(git -C "$I" log -1 --format='%h %s' | cut -c1-80)"
 
 step "3. Build tools of every ChoutesOS package"
@@ -46,7 +63,7 @@ mapfile -t want < <(printf '%s\n' "${deps[@]}" | grep -Ev '^(choutes|choutesos|p
 # Only what Arch has (a few depends are ChoutesOS packages or come from the AUR).
 avail=()
 for d in "${want[@]}"; do pacman -Si "$d" >/dev/null 2>&1 && avail+=("$d"); done
-pacman -S --noconfirm --needed "${avail[@]}" >/dev/null
+if [ "$HOST" = 1 ]; then need_pkgs "${avail[@]}"; else pacman -S --noconfirm --needed "${avail[@]}" >/dev/null; fi
 
 step "3b. Package names (B65): none of them is the name of an Arch package"
 clash=0
@@ -63,12 +80,12 @@ echo "  ${#ours[@]} names checked against Arch Linux; also in the AUR (not used 
 step "4. The ChoutesOS packages"
 OUTP="$WORK/out"; STAGE="$WORK/stage"; LOGS="$OUT/build-logs"
 rm -rf "$OUTP" "$STAGE"; mkdir -p "$OUTP" "$STAGE" "$LOGS" "$WORK/build" "$WORK/srcdest"
-chown -R builder: "$WORK" "$OUT"
+[ "$HOST" = 1 ] || chown -R builder: "$WORK" "$OUT"
 export MAKEFLAGS="-j$(nproc)"
 build_one() {
     local p="$1"
     printf '  %-26s ' "$p"
-    if runuser -u builder -- env BUILDDIR="$WORK/build" PKGDEST="$OUTP" SRCDEST="$WORK/srcdest" CHOUTES_STAGE="$STAGE" \
+    if asb env BUILDDIR="$WORK/build" PKGDEST="$OUTP" SRCDEST="$WORK/srcdest" CHOUTES_STAGE="$STAGE" \
             CHOUTES_CALAMARES_CONFIG_URL="https://github.com/ChoutesOS/installer.git" MAKEFLAGS="$MAKEFLAGS" \
             bash -c "cd '$P/packages/$p' && makepkg -f -d -C --noconfirm --nosign" >"$LOGS/$p.log" 2>&1; then
         echo built
@@ -83,7 +100,7 @@ for p in look icons wallpapers choutesos-release branding printing settings apps
 done
 build_one archive
 for f in "$OUTP"/archive-[0-9]*.pkg.tar.zst; do bsdtar -xf "$f" -C "$STAGE" --exclude .PKGINFO --exclude .BUILDINFO --exclude .MTREE --exclude .INSTALL; done
-chown -R builder: "$STAGE"
+[ "$HOST" = 1 ] || chown -R builder: "$STAGE"
 for p in style files task-manager; do build_one "$p"; done
 rm -f "$OUTP"/*-debug-*.pkg.tar.zst
 ls "$OUTP" > "$OUT/packages.txt"
@@ -103,6 +120,9 @@ run_check check340.py "$ROOT" "$I/profile" "$P/packages"
 run_check check341.py "$ROOT" "$P/packages"
 run_check check342.py "$ROOT" "$P/packages"
 
+if [ "$HOST" = 1 ]; then
+    echo "(this computer: the Files start test runs in the CI container only; nothing is installed here)"
+else
 step "5b. Files starts (B05)"
 # The built Files, its archive engine and style, installed in this container like on a computer, and started
 # without a screen: it must still run after 15 seconds (a missing library or plugin stops it at once).
@@ -121,6 +141,7 @@ rc=$?
 set -e
 if [ "$rc" = 124 ]; then echo "ok    Files runs (stopped after 15 s)"
 else echo "Files stopped by itself (exit $rc):"; tail -n 40 "$TEST/files-start.txt"; fails=$((fails + 1)); fi
+fi
 [ "$fails" = 0 ] || die "$fails check(s) failed (see above)"
 
 # The image is made only at the end of the project (master package, runbook section 5): every push builds and checks
@@ -174,8 +195,8 @@ cp "$OUTP"/*.pkg.tar.zst "$KOUT"/*.pkg.tar.zst "$PRIV/repo/"
 echo "ok    $n published, $(ls "$OUTP" | wc -l) ChoutesOS and $(ls "$KOUT"/*.pkg.tar.zst | wc -l) kernel packages"
 
 step "8. The AUR packages of the image"
-LOCAL="$WORK/localrepo/x86_64"; mkdir -p "$LOCAL"; chown -R builder: "$WORK/localrepo"
-runuser -u builder -- env CHOUTES_LOCAL_REPO="$LOCAL" CHOUTES_AUR_DIR="$WORK/aur" bash "$I/scripts/build-aur.sh" > "$LOGS/aur.log" 2>&1 \
+LOCAL="$WORK/localrepo/x86_64"; mkdir -p "$LOCAL"; [ "$HOST" = 1 ] || chown -R builder: "$WORK/localrepo"
+asb env CHOUTES_LOCAL_REPO="$LOCAL" CHOUTES_AUR_DIR="$WORK/aur" bash "$I/scripts/build-aur.sh" > "$LOGS/aur.log" 2>&1 \
     || { tail -n 60 "$LOGS/aur.log"; die "the AUR packages could not be built"; }
 tail -n 5 "$LOGS/aur.log"
 
