@@ -49,6 +49,13 @@ while read -r base version pkgs; do
   git -C "${dir}" checkout -q --detach "${commit}"
   echo "    AUR commit ${commit}"
   grep -E '^\s*source(_x86_64)? = ' "${dir}/.SRCINFO" | sed 's/^/    /' || true
+  # The signing keys the AUR recipe names (validpgpkeys), so makepkg can check the source signatures.
+  for key in $(sed -n 's/^\s*validpgpkeys = //p' "${dir}/.SRCINFO"); do
+    gpg --batch --list-keys "${key}" >/dev/null 2>&1 && continue
+    gpg --batch --keyserver hkps://keyserver.ubuntu.com --recv-keys "${key}" >/dev/null 2>&1 \
+      || gpg --batch --keyserver hkps://keys.openpgp.org --recv-keys "${key}" >/dev/null 2>&1 \
+      || die "${base}: the signing key ${key} could not be fetched"
+  done
   ( cd "${dir}" && makepkg --syncdeps --rmdeps --needed --noconfirm --cleanbuild --clean --force )
   for p in ${pkgs}; do
     mapfile -t found < <(compgen -G "${dir}/${p}-${version}-*.pkg.tar.zst" || true)
