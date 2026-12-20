@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2034
 
-iso_name="choutes-project"
+iso_name="choutesos"
 iso_label="CHOUTES_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
-iso_publisher="Choutes Project <https://choutes.com>"
-iso_application="Choutes Project Live and Installation Medium"
-# The version and the channel: choutes-project-2026.11.13-stable-x86_64.iso
+iso_publisher="ChoutesOS <https://choutes.com>"
+iso_application="ChoutesOS Live and Installation Medium"
+# The version and the channel: choutesos-2026.11.13-stable-x86_64.iso
 iso_version="$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)-stable"
 install_dir="arch"
 buildmodes=('iso')

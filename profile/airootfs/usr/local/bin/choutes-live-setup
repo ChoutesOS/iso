@@ -147,7 +147,7 @@ EOF
 cat > "${config}/autostart/choutes-installer.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
-Name=Install Choutes Project
+Name=Install ChoutesOS
 Icon=media-optical
 Exec=/usr/local/bin/choutes-installer-session
 NoDisplay=true

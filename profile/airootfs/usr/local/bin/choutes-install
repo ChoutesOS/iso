@@ -1,7 +1,7 @@
 #!/usr/bin/bash
-# Starts the Choutes Project installer from the live session and waits until it is closed.
+# Starts the ChoutesOS installer from the live session and waits until it is closed.
 # Before that:
-#   - Graphics: Choutes Project supports AMD and Intel graphics. A computer with only NVIDIA
+#   - Graphics: ChoutesOS supports AMD and Intel graphics. A computer with only NVIDIA
 #     graphics cannot be installed (a message says so); a laptop with Intel or AMD graphics and
 #     an NVIDIA chip gets a notice and can be installed (it uses the Intel or AMD graphics).
 #   - The installation medium: choutes-medium links the system image and the kernel in
@@ -11,7 +11,7 @@
 #     installation; the Kernel page of the installer recommends it.
 # The internet connection is chosen inside the installer (Network page).
 set -u
-TITLE="Choutes Project Installer"
+TITLE="ChoutesOS Installer"
 
 # Graphics: the display controllers of the computer (PCI class 03xx) by vendor.
 nvidia=0; other=0
@@ -22,9 +22,9 @@ while read -r vendor; do
   esac
 done < <(lspci -n 2>/dev/null | awk '$2 ~ /^03/ {split($3, id, ":"); print id[1]}')
 if (( nvidia == 1 && other == 0 )); then
-  kdialog --title "${TITLE}" --icon dialog-warning --error "NVIDIA graphics cards are not supported by Choutes Project.
+  kdialog --title "${TITLE}" --icon dialog-warning --error "NVIDIA graphics cards are not supported by ChoutesOS.
 
-This computer has only NVIDIA graphics, so Choutes Project cannot be installed on it. Choutes Project supports AMD and Intel graphics.
+This computer has only NVIDIA graphics, so ChoutesOS cannot be installed on it. ChoutesOS supports AMD and Intel graphics.
 
 More information: help.choutes.com"
   exit 1
@@ -32,7 +32,7 @@ fi
 if (( nvidia == 1 && other == 1 )); then
   kdialog --title "${TITLE}" --icon dialog-information --msgbox "This computer also has an NVIDIA graphics chip.
 
-NVIDIA graphics are not supported by Choutes Project. The installation continues, and Choutes Project uses the Intel or AMD graphics of this computer. Games and applications run on those graphics, not on the NVIDIA chip."
+NVIDIA graphics are not supported by ChoutesOS. The installation continues, and ChoutesOS uses the Intel or AMD graphics of this computer. Games and applications run on those graphics, not on the NVIDIA chip."
 fi
 
 # Processor level: x86-64-v3 (and v4) use the modern kernel, older ones the LTS kernel.
@@ -53,7 +53,7 @@ printf 'level=%s\nuefi=%s\nsnapshot=%s\n' "${level}" "${uefi}" "${snapdate}" | s
 if ! problem="$(sudo -n /usr/local/bin/choutes-medium 2>&1)"; then
   kdialog --title "${TITLE}" --icon dialog-error --error "The installation medium could not be read.
 
-Keep the USB drive with Choutes Project plugged in, then open the installer again.
+Keep the USB drive with ChoutesOS plugged in, then open the installer again.
 
 ${problem}"
   exit 1
@@ -82,7 +82,7 @@ for i in $(seq 1 24); do
 done
 
 # The installer runs as root. Start it with the Plasma integration so that it uses the
-# Choutes Project colours, fonts, icons, and the Bibata cursor of /etc/xdg instead of the plain Qt look.
+# ChoutesOS colours, fonts, icons, and the Bibata cursor of /etc/xdg instead of the plain Qt look.
 pkexec env DISPLAY="${DISPLAY:-}" XAUTHORITY="${XAUTHORITY:-}" QT_QPA_PLATFORM=xcb \
   QT_QPA_PLATFORMTHEME=kde XDG_CURRENT_DESKTOP=KDE KDE_FULL_SESSION=true KDE_SESSION_VERSION=6 \
   XCURSOR_THEME=Bibata-Modern-Classic XCURSOR_SIZE=24 \

@@ -1,5 +1,5 @@
 #!/usr/bin/bash
-# Choutes Project installation medium (root, started by choutes-install before the installer):
+# ChoutesOS installation medium (root, started by choutes-install before the installer):
 # links the files of the medium that the installer needs in /run/choutes/medium:
 #   airootfs.sfs  the system image (unpackfs.conf of the installer)
 #   boot/         the kernel of the medium (shellprocess-kernel.conf of the installer)

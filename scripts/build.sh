@@ -232,11 +232,11 @@ Exec = /bin/sh -c "sed -i '/^VERSION_ID=/d' /usr/lib/os-release && echo VERSION_
 HOOK
 echo "==> Image version ${VERSION}"
 # An earlier test image of the same day has the same name; it is replaced.
-rm -f "${OUT}/choutes-project-${VERSION}-stable-x86_64.iso" "${OUT}/choutes-project-${VERSION}-stable-x86_64.iso.sha256" \
-      "${OUT}/choutes-project-${VERSION}-stable-x86_64.applications.lock"
+rm -f "${OUT}/choutesos-${VERSION}-stable-x86_64.iso" "${OUT}/choutesos-${VERSION}-stable-x86_64.iso.sha256" \
+      "${OUT}/choutesos-${VERSION}-stable-x86_64.applications.lock"
 
 echo "==> Flatpak applications on the medium"
-lock="${OUT}/choutes-project-${VERSION}-stable-x86_64.applications.lock"
+lock="${OUT}/choutesos-${VERSION}-stable-x86_64.applications.lock"
 sudo env CHOUTES_BUNDLED_ONLY=1 bash "${ROOT}/scripts/prepare-flatpaks.sh" "${MANIFEST}" "${FLATPAK_ROOT}" "${lock}" \
   || die "the Flatpak applications for the medium could not be prepared"
 sudo install -d "${PROFILE}/airootfs/var/lib"
@@ -278,7 +278,7 @@ sudo chown -R "$(id -u):$(id -g)" "${OUT}"
 [[ -f "${mark}" ]] || die "mkarchiso did not use scripts/pacstrap-wrapper"
 
 echo "==> Checking the image version"
-iso_file="${OUT}/choutes-project-${VERSION}-stable-x86_64.iso"
+iso_file="${OUT}/choutesos-${VERSION}-stable-x86_64.iso"
 [[ -f "${iso_file}" ]] || die "the image is not named after its version: ${iso_file} is missing"
 
 echo "==> Checking the image file system"
