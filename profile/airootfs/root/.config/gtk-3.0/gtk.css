@@ -1,3 +1,3 @@
-/* Choutes Project installation medium: the dark Breeze look for programs that run as root
+/* ChoutesOS installation medium: the dark Breeze look for programs that run as root
    (GParted), also when the live session hands them another theme name (XSETTINGS). */
 @import url("file:///usr/share/themes/Breeze-Dark/gtk-3.0/gtk.css");

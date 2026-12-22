@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read profile/applications.yaml, the single Choutes Project application manifest.
+"""Read profile/applications.yaml, the single ChoutesOS application manifest.
 
 Usage: manifest.py MANIFEST COMMAND
   packages   native package list for archiso (packages.x86_64)

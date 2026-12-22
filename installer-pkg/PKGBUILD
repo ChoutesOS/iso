@@ -3,9 +3,9 @@
 # build-iso.sh into the local repository of the image.
 pkgname=choutes-calamares-config
 pkgver=5.3.7
-pkgrel=1
-_commit=5c121b74152809e6397ac4ae124485c7866a4962
-pkgdesc='Choutes Project configuration, branding, and slideshow for the Calamares installer'
+pkgrel=2
+_commit=284aa6b58758e3d7779034c75209c17f4c4b4bf9
+pkgdesc='ChoutesOS configuration, branding, and slideshow for the Calamares installer'
 arch=('any')
 url='https://github.com/ChoutesOS/installer'
 license=('GPL-3.0-or-later')

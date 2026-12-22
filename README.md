@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Choutes-Project/.github/main/assets/banner.png" alt="Choutes Project" width="100%">
+  <img src="https://raw.githubusercontent.com/Choutes-Project/.github/main/assets/banner.png" alt="ChoutesOS" width="100%">
 </p>
 
 <p align="center">
@@ -10,7 +10,7 @@
 
 # choutes-iso
 
-Build profile for the Choutes Project live and installation ISO, based on [archiso](https://wiki.archlinux.org/title/Archiso).
+Build profile for the ChoutesOS live and installation ISO, based on [archiso](https://wiki.archlinux.org/title/Archiso).
 
 ## Online installation medium (branch `online`)
 
@@ -23,24 +23,24 @@ applications. The installed system gets its version from `choutes-release`. The 
 
 ## Status
 
-This repository is private. It produces the Choutes Project images; the first release is Choutes Project 2026.11.06. Installed systems are updated through the Choutes Project package repository (built from choutes-pkgs, published in Choutes-Project/packages); a new image is built only when the installation medium itself must change.
+This repository is private. It produces the ChoutesOS images; the first release is ChoutesOS 2026.11.06. Installed systems are updated through the ChoutesOS package repository (built from choutes-pkgs, published in Choutes-Project/packages); a new image is built only when the installation medium itself must change.
 
 ## Repository layout
 
 | Path | Contents |
 | --- | --- |
 | `profile/applications.yaml` | The application and package manifest: native packages, AUR packages, and the bundled Flatpak applications |
-| `profile/` | The Choutes Project overlay for the archiso `releng` profile: boot configuration and files for the live system |
+| `profile/` | The ChoutesOS overlay for the archiso `releng` profile: boot configuration and files for the live system |
 | `scripts/build.sh` | Builds the ISO |
 | `scripts/build-aur.sh` | Builds the AUR packages of the manifest at their pinned versions into the local repository |
 | `scripts/prepare-flatpaks.sh` | Prepares the Flatpak system installation that is bundled in the image |
 | `scripts/manifest.py` | Reads the manifest for the other scripts |
-| `scripts/trust-key.sh` | Adds the Choutes Project package signing key to your pacman keyring |
+| `scripts/trust-key.sh` | Adds the ChoutesOS package signing key to your pacman keyring |
 | `scripts/qemu.sh` | Boots an ISO in QEMU/KVM, in UEFI or BIOS mode, with or without network |
 
 ## Applications
 
-Graphical applications are Flatpaks from Flathub; the Choutes Project Store (in `choutes-welcome`) installs applications from Flathub, the Arch repositories, and the AUR, and installs the updates. Applications that need native integration are native packages: Steam, Discord, Spectacle, the Helium browser, `paru`, and the KDE system applications. `profile/applications.yaml` lists every application with its source.
+Graphical applications are Flatpaks from Flathub; the ChoutesOS Store (in `choutes-welcome`) installs applications from Flathub, the Arch repositories, and the AUR, and installs the updates. Applications that need native integration are native packages: Steam, Discord, Spectacle, the Helium browser, `paru`, and the KDE system applications. `profile/applications.yaml` lists every application with its source.
 
 The Flatpak applications, their runtimes, and their extensions are downloaded when the image is built and stored in the image as a complete Flatpak system installation (`/var/lib/flatpak`, an OSTree repository with deployed applications). The installer copies it to the new system together with everything else, so installation needs no internet connection and no application is downloaded after the first start. Flathub stays configured, so the applications are updated normally afterwards. The exact refs and commits of every build are written to `applications.lock` next to the ISO.
 
@@ -75,11 +75,11 @@ Images are named after their build date and channel, for example `choutes-2026.1
 
 ## Kernels
 
-The image boots `linux-choutesproject-lts`, the Choutes Project LTS kernel built for every x86-64 processor ([linux-choutesproject](https://github.com/Choutes-Project/linux-choutesproject)). The Arch Linux LTS kernel (`linux-lts`) is used by the compatibility mode of the boot menu. On x86-64-v3 processors the installation needs the internet and installs `linux-choutesproject`, which becomes the default; both LTS kernels stay installed.
+The image boots `linux-choutesproject-lts`, the ChoutesOS LTS kernel built for every x86-64 processor ([linux-choutesproject](https://github.com/Choutes-Project/linux-choutesproject)). The Arch Linux LTS kernel (`linux-lts`) is used by the compatibility mode of the boot menu. On x86-64-v3 processors the installation needs the internet and installs `linux-choutesproject`, which becomes the default; both LTS kernels stay installed.
 
 ## Boot menu
 
-The boot menu of the image is shown for 10 seconds with two choices: install Choutes Project, or the compatibility mode (basic graphics with `nomodeset` and the Arch Linux LTS kernel) for computers or graphics cards that do not show the installer.
+The boot menu of the image is shown for 10 seconds with two choices: install ChoutesOS, or the compatibility mode (basic graphics with `nomodeset` and the Arch Linux LTS kernel) for computers or graphics cards that do not show the installer.
 
 ## Known limits
 
@@ -95,18 +95,18 @@ The boot menu of the image is shown for 10 seconds with two choices: install Cho
 
 ## Help and bug reports
 
-Questions, bug reports, and ideas are handled on the [Choutes Project Discord server](https://discord.gg/nYdsKv7Fra).
+Questions, bug reports, and ideas are handled on the [ChoutesOS Discord server](https://discord.gg/nYdsKv7Fra).
 
 ## Independence
 
-Choutes Project is an independent project and is not affiliated with Arch Linux.
+ChoutesOS is an independent project and is not affiliated with Arch Linux.
 
 ## License
 
 Source code and documentation in this repository are licensed under the GNU General Public License, version 3 or (at your option) any later version. See [LICENSE](LICENSE).
 
-The Choutes Project name, logo and wallpapers are not covered by that license.
+The ChoutesOS name, logo and wallpapers are not covered by that license.
 
 ---
 
-<sub>© 2026 Choutes Project. All rights reserved. Choutes Project and the Choutes Project logo are trademarks of Choutes Project.</sub>
+<sub>© 2026 ChoutesOS. All rights reserved. ChoutesOS and the ChoutesOS logo are trademarks of ChoutesOS.</sub>

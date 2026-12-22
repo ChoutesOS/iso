@@ -1,4 +1,4 @@
-# Choutes Project application and package manifest.
+# ChoutesOS application and package manifest.
 #
 # This file is the single source for:
 #   - the package list of the image (generated packages.x86_64),

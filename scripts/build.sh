@@ -22,7 +22,7 @@ LOCAL_REPO="${CHOUTES_LOCAL_REPO:-${ROOT}/../localrepo/x86_64}"
 WORK="${CHOUTES_WORK:-${HOME}/choutes-work/iso-build}"
 RELENG="/usr/share/archiso/configs/releng"
 # The kernel of the image: the Arch Linux LTS kernel only, for the installer (also in the compatibility
-# mode). The Choutes Project kernel chosen in the installer is installed from the internet; linux-lts is
+# mode). The ChoutesOS kernel chosen in the installer is installed from the internet; linux-lts is
 # not kept on the installed system. The names are the pkgbase of the kernel packages.
 KERNEL="linux-lts"
 KERNEL_LTS="linux-lts"
@@ -52,7 +52,7 @@ sudo rm -rf --one-file-system "${WORK}/work" "${PROFILE}"
 mkdir -p "${WORK}"
 cp -a "${RELENG}" "${PROFILE}"
 
-# Remove the parts of the stock profile that Choutes Project replaces.
+# Remove the parts of the stock profile that ChoutesOS replaces.
 rm -rf "${PROFILE}/airootfs/etc/motd" \
        "${PROFILE}/airootfs/etc/systemd/network" \
        "${PROFILE}/airootfs/etc/ssh" \
@@ -95,7 +95,7 @@ siglevel=""
 sed -e "s|@LOCALREPO@|${LOCAL_REPO}|g" -e "s|@PKGSIGLEVEL@|${siglevel}|" \
   "${ROOT}/profile/pacman.conf" > "${PROFILE}/pacman.conf"
 grep -q '@' "${PROFILE}/pacman.conf" && die "placeholders left in ${PROFILE}/pacman.conf"
-# The Arch repositories at the fixed date of Choutes Project (the same packages as installed systems).
+# The Arch repositories at the fixed date of ChoutesOS (the same packages as installed systems).
 SNAPSHOT="${CHOUTES_SNAPSHOT:-2026/11/15}"
 # The Arch Linux Archive and the other servers with the same dated archive (CHOUTES_ARCHIVE_SERVERS, checked
 # by the pack): pacman takes the next server when one is too slow for a file.
@@ -123,18 +123,18 @@ for file in "${PROFILE}"/efiboot/loader/entries/*.conf "${PROFILE}"/syslinux/*.c
 done
 entry="${PROFILE}/efiboot/loader/entries/01-archiso-linux.conf"
 grep -q "vmlinuz-${KERNEL}" "${entry}" || die "could not set the kernel in ${entry}"
-sed -i 's/^title .*/title    Install Choutes Project/' "${entry}"
+sed -i 's/^title .*/title    Install ChoutesOS/' "${entry}"
 sys="${PROFILE}/syslinux/archiso_sys-linux.cfg"
 grep -q "vmlinuz-${KERNEL}" "${sys}" || die "could not set the kernel in ${sys}"
 # No entries with speech (the stock accessibility entries of archiso).
 rm -f "${PROFILE}"/efiboot/loader/entries/*speech*.conf
 awk 'BEGIN{skip=0} /^LABEL /{skip=($0 ~ /speech/)} !skip' "${sys}" > "${sys}.new" && mv "${sys}.new" "${sys}"
-sed -i -E 's/^MENU LABEL .*(x86_64|%ARCH%).*BIOS.*/MENU LABEL Install Choutes Project/' "${sys}"
+sed -i -E 's/^MENU LABEL .*(x86_64|%ARCH%).*BIOS.*/MENU LABEL Install ChoutesOS/' "${sys}"
 
 # Compatibility mode: basic graphics (no kernel mode setting), for computers or graphics cards that do
 # not show the installer.
 sed -e "s#vmlinuz-${KERNEL}#vmlinuz-${KERNEL_LTS}#; s#initramfs-${KERNEL}\.img#initramfs-${KERNEL_LTS}.img#" \
-    -e 's/^title .*/title    Install Choutes Project (compatibility mode, basic graphics)/' \
+    -e 's/^title .*/title    Install ChoutesOS (compatibility mode, basic graphics)/' \
     -e 's/^sort-key .*/sort-key 01b/' -e '/^options / s/$/ nomodeset/' \
     "${entry}" > "${PROFILE}/efiboot/loader/entries/01b-choutes-compatibility.conf"
 grep -q 'nomodeset' "${PROFILE}/efiboot/loader/entries/01b-choutes-compatibility.conf" \
@@ -145,7 +145,7 @@ LABEL choutes-compatibility
 TEXT HELP
 For computers or graphics cards that do not show the installer: basic graphics.
 ENDTEXT
-MENU LABEL Install Choutes Project (compatibility mode, basic graphics)
+MENU LABEL Install ChoutesOS (compatibility mode, basic graphics)
 LINUX /%INSTALL_DIR%/boot/%ARCH%/vmlinuz-${KERNEL_LTS}
 INITRD /%INSTALL_DIR%/boot/%ARCH%/initramfs-${KERNEL_LTS}.img
 APPEND archisobasedir=%INSTALL_DIR% archisosearchuuid=%ARCHISO_UUID% %KERNEL_PARAMS% nomodeset
@@ -155,7 +155,7 @@ MENU
 # medium stays mounted (the installer reads the system image and the kernel from it; with the image
 # copied to memory, archiso unmounts the medium).
 grep -rl "Arch Linux" "${PROFILE}/efiboot" "${PROFILE}/syslinux" "${PROFILE}/grub" 2>/dev/null \
-  | xargs -r sed -i -e 's/Arch Linux install medium/Choutes Project/g' -e 's/Arch Linux/Choutes Project/g'
+  | xargs -r sed -i -e 's/Arch Linux install medium/ChoutesOS/g' -e 's/Arch Linux/ChoutesOS/g'
 for file in "${PROFILE}"/efiboot/loader/entries/*.conf "${PROFILE}"/syslinux/*.cfg; do
   [[ -f "${file}" ]] || continue
   sed -i -E '/archisobasedir/{/ splash/!s/$/ quiet splash loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0/}' "${file}"
@@ -208,7 +208,7 @@ SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(date +%s)}"
 rm -f "${OUT}"/choutesos-*x86_64.iso*
 
 echo "==> Building the ISO (${QUALITY} compression)"
-# Packages of the Choutes Project repository are rebuilt with the same version; a cached copy of an
+# Packages of the ChoutesOS repository are rebuilt with the same version; a cached copy of an
 # earlier build would fail the checksum check. Remove the cached copy of every one of them.
 sudo rm -f "${CACHE}"/choutes-*.pkg.tar.zst*
 # mkarchiso runs pacstrap through scripts/pacstrap-wrapper, which stops programs that a package
@@ -243,7 +243,7 @@ done
 # The online medium: the installer's package list, no version, no system release.
 sudo test -s "${mnt}/usr/share/choutes/install-packages.txt" \
   || { echo "error: the package list for the installer is missing" >&2; verify_status=1; }
-if grep -q '^VERSION_ID=' "${mnt}/usr/lib/os-release" 2>/dev/null && grep -q 'ChoutesOS\|Choutes Project' "${mnt}/usr/lib/os-release"; then
+if grep -q '^VERSION_ID=' "${mnt}/usr/lib/os-release" 2>/dev/null && grep -q 'ChoutesOS\|ChoutesOS' "${mnt}/usr/lib/os-release"; then
   echo "error: the medium has a ChoutesOS version" >&2; verify_status=1
 fi
 sudo test -f "${mnt}/etc/calamares/settings.conf" || { echo "error: the installer is missing" >&2; verify_status=1; }

@@ -4,7 +4,7 @@
 iso_name="choutesos"
 iso_label="CHOUTES_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
 iso_publisher="Choutes Project <https://choutes.com>"
-iso_application="Choutes Project Live and Installation Medium"
+iso_application="ChoutesOS Live and Installation Medium"
 # The online medium has no version: scripts/build.sh names it choutesos-x86_64.iso (mkarchiso needs a value here).
 iso_version="online"
 install_dir="arch"

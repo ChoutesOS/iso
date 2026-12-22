@@ -1,5 +1,5 @@
 #!/usr/bin/bash
-# Choutes Project installation medium (root, choutes-wifi-join.path): joins the Wi-Fi network that
+# ChoutesOS installation medium (root, choutes-wifi-join.path): joins the Wi-Fi network that
 # the Network page of the installer asks for in /run/choutes-wifi/request.conf, and answers in
 # /run/choutes-wifi/result.conf (id and status: ok, wrong, notfound, or failed).
 #   action=join  a new network: a profile is written for the whole system (the password is stored

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Adds the Choutes Project package signing key to the pacman keyring of this computer, so that the
-# ISO build can verify the signed Choutes Project repository. Run once before the first build.
+# Adds the ChoutesOS package signing key to the pacman keyring of this computer, so that the
+# ISO build can verify the signed ChoutesOS repository. Run once before the first build.
 #
 # Usage: scripts/trust-key.sh [path to choutes-keyring directory]
 set -euo pipefail
@@ -12,4 +12,4 @@ DIR="${1:-${ROOT}/../choutes-pkgs/packages/choutes-keyring}"
 FPR="$(cut -d: -f1 "${DIR}/choutes-trusted" | head -1)"
 sudo pacman-key --add "${DIR}/choutes.gpg"
 sudo pacman-key --lsign-key "${FPR}"
-echo "Trusted Choutes Project signing key ${FPR}"
+echo "Trusted ChoutesOS signing key ${FPR}"

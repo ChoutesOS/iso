@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# The Terminal of the Choutes Project installer: network checks only (CHOUTES-REQUIREMENTS v4,
+# The Terminal of the ChoutesOS installer: network checks only (CHOUTES-REQUIREMENTS v4,
 # B-37). Nothing can be installed or started from it, and the installer cannot be stopped:
 # only the commands below run, one at a time, without the features of a shell (no ; & | < > $ `).
 ALLOWED=(ping tracepath ip nmcli networkctl resolvectl iw rfkill lsusb lspci host nslookup dig)
@@ -13,7 +13,7 @@ help() {
   echo "Examples:  ping -c 4 archlinux.org     ip address     nmcli device wifi list"
 }
 trap 'echo' INT
-echo "Choutes Project installer: network checks. Type help for the commands."
+echo "ChoutesOS installer: network checks. Type help for the commands."
 while true; do
   IFS= read -r -e -p "choutes $ " line || break
   [[ -n "${line// /}" ]] || continue
