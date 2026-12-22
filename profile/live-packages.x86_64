@@ -1,0 +1,75 @@
+# The packages of the online installation medium: a live system that shows only the installer (KDE Plasma's
+# window manager without its desktop shell, as before) and the tools of the installer. Choutes Project
+# itself (profile/applications.yaml) is installed from the internet by the installer.
+# boot and hardware
+base
+linux-lts
+linux-firmware
+amd-ucode
+intel-ucode
+sof-firmware
+usb_modeswitch
+wireless-regdb
+mkinitcpio
+mkinitcpio-archiso
+plymouth
+sudo
+nano
+curl
+pciutils
+usbutils
+dmidecode
+# installation
+arch-install-scripts
+parted
+gptfdisk
+cryptsetup
+lvm2
+e2fsprogs
+dosfstools
+exfatprogs
+btrfs-progs
+xfsprogs
+ntfs-3g
+squashfs-tools
+grub
+efibootmgr
+memtest86+
+memtest86+-efi
+os-prober
+mtools
+syslinux
+calamares
+ckbcomp
+kdialog
+gparted
+# the session of the installer
+plasma-desktop
+plasma-workspace
+kwin
+plasma-nm
+sddm
+breeze
+breeze-gtk
+xorg-xwayland
+networkmanager
+pipewire
+wireplumber
+mesa
+konsole
+helium-browser-bin
+noto-fonts
+noto-fonts-emoji
+inter-font
+papirus-icon-theme
+# virtual machines
+qemu-guest-agent
+spice-vdagent
+open-vm-tools
+virtualbox-guest-utils
+# Choutes Project: keyring, look and installer (no choutes-release: the medium has no version)
+choutes-keyring
+choutes-branding
+choutes-plasma-theme
+choutes-cursors
+choutes-calamares-config

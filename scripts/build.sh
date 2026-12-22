@@ -1,29 +1,23 @@
 #!/usr/bin/env bash
-# Build the Choutes Project ISO from the profile in this repository.
+# Build the online ChoutesOS installation medium from the profile in this repository: a live system with the
+# installer only (profile/live-packages.x86_64); the installer installs ChoutesOS from the internet (the
+# packages of profile/applications.yaml). The medium has no version; the installed system gets it online.
 #
 # Usage: scripts/build.sh [--release]
 #
 # Environment:
-#   CHOUTES_PKG_REPO    Directory of the signed Choutes Project repository (default: ../choutes-pkgs/out/x86_64)
 #   CHOUTES_LOCAL_REPO  Directory of the local repository with packages that are not in the
 #                         Arch repositories, named choutes-local.db (default: ../localrepo/x86_64)
 #   CHOUTES_WORK        Work directory (default: ~/choutes-work/iso-build)
 #   CHOUTES_UNSIGNED_TEST=1  Test image from packages built on this computer (not signed);
 #                         only the build accepts them, the image itself keeps checking signatures.
-#   CHOUTES_FLATPAK_ROOT  Root-owned directory that keeps the bundled Flatpak installation
-#                         between builds (default: /var/lib/choutes-build/flatpak). It must
-#                         not be inside a home directory: Flatpak applies the extra data of
-#                         some applications (for example Spotify) in a sandbox that cannot
-#                         enter private home directories.
 #
-# Requires: archiso, flatpak, ostree, python-yaml, sudo. Run scripts/trust-key.sh once
-# before the first build, and scripts/build-aur.sh before each build.
-#
-# The package list and the bundled Flatpak applications come from profile/applications.yaml.
+# Requires: archiso, python-yaml, sudo, the ChoutesOS signing key in the pacman keyring (a ChoutesOS computer
+# has it; otherwise scripts/trust-key.sh), and the local repository from scripts/build-aur.sh (build-iso.sh
+# does all of it).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PKG_REPO="${CHOUTES_PKG_REPO:-${ROOT}/../choutes-pkgs/out/x86_64}"
 LOCAL_REPO="${CHOUTES_LOCAL_REPO:-${ROOT}/../localrepo/x86_64}"
 WORK="${CHOUTES_WORK:-${HOME}/choutes-work/iso-build}"
 RELENG="/usr/share/archiso/configs/releng"
@@ -45,16 +39,10 @@ case "${1:-}" in
 esac
 
 command -v mkarchiso >/dev/null || die "archiso is not installed (sudo pacman -S archiso)"
-for tool in flatpak ostree; do
-  command -v "${tool}" >/dev/null || die "${tool} is not installed (sudo pacman -S ${tool})"
-done
 python3 -c 'import yaml' 2>/dev/null || die "python-yaml is not installed (sudo pacman -S python-yaml)"
 MANIFEST="${ROOT}/profile/applications.yaml"
-FLATPAK_ROOT="${CHOUTES_FLATPAK_ROOT:-/var/lib/choutes-build/flatpak}"
 [[ -d "${RELENG}" ]] || die "archiso releng profile not found at ${RELENG}"
-[[ -f "${PKG_REPO}/choutes.db" ]] || die "Choutes Project repository not found: ${PKG_REPO}"
 [[ -f "${LOCAL_REPO}/choutes-local.db" ]] || die "local repository not found: ${LOCAL_REPO}"
-PKG_REPO="$(cd "${PKG_REPO}" && pwd)"
 LOCAL_REPO="$(cd "${LOCAL_REPO}" && pwd)"
 
 echo "==> Preparing the profile in ${PROFILE}"
@@ -79,10 +67,23 @@ find "${PROFILE}/airootfs/etc/systemd/system" \( -name 'systemd-networkd*' -o -n
   -exec rm -rf {} + 2>/dev/null || true
 
 cp -a "${ROOT}/profile/airootfs/." "${PROFILE}/airootfs/"
-# The main Flatpak applications are on the medium (pack 230): an archive that a pacman hook unpacks into
-# /var/lib/flatpak when the image is made (the hook removes itself, see below).
+# No Flatpak applications on the online medium (the installer gets them from Flathub).
 rm -f "${PROFILE}/airootfs/etc/pacman.d/hooks/50-choutes-flatpak.hook"
-python3 "${ROOT}/scripts/manifest.py" "${MANIFEST}" packages > "${PROFILE}/packages.x86_64"
+# The live system: the installer and its tools only.
+cp "${ROOT}/profile/live-packages.x86_64" "${PROFILE}/packages.x86_64"
+# What the installer installs from the internet: every package of ChoutesOS that is in a repository; the AUR
+# packages that the live system does not have come on the medium (/opt/choutes-local).
+aur="$(python3 "${ROOT}/scripts/manifest.py" "${MANIFEST}" aur | cut -d' ' -f3-| tr ' ' '\n')"
+install -d "${PROFILE}/airootfs/usr/share/choutes" "${PROFILE}/airootfs/opt/choutes-local"
+# (choutes-calamares-config: the live system has the newer online one, which the installer removes anyway.)
+python3 "${ROOT}/scripts/manifest.py" "${MANIFEST}" packages | grep -v -x -F -f <(echo "${aur}"; echo choutes-calamares-config) \
+  > "${PROFILE}/airootfs/usr/share/choutes/install-packages.txt"
+for name in ${aur}; do
+  grep -qx "${name}" "${PROFILE}/packages.x86_64" && continue
+  f="$(ls "${LOCAL_REPO}/${name}"-[0-9]*.pkg.tar.zst 2>/dev/null | sort -V | tail -n 1)"
+  [[ -n "${f}" ]] || die "${name} is not in the local repository ${LOCAL_REPO} (run scripts/build-aur.sh)"
+  cp "${f}" "${PROFILE}/airootfs/opt/choutes-local/"
+done
 # OCR data in English (something needs one language of tesseract; pacman would pick Afrikaans).
 grep -qx 'tesseract-data-eng' "${PROFILE}/packages.x86_64" || echo tesseract-data-eng >> "${PROFILE}/packages.x86_64"
 install -Dm644 /dev/null "${PROFILE}/airootfs/usr/share/choutes/applications.json"
@@ -91,7 +92,7 @@ cp "${ROOT}/profile/profiledef.sh" "${PROFILE}/profiledef.sh"
 cp "${ROOT}/profile/syslinux/splash.png" "${PROFILE}/syslinux/splash.png"
 siglevel=""
 [[ "${CHOUTES_UNSIGNED_TEST:-0}" == 1 ]] && siglevel="SigLevel = Optional TrustAll\n"
-sed -e "s|@LOCALREPO@|${LOCAL_REPO}|g" -e "s|@PKGREPO@|${PKG_REPO}|g" -e "s|@PKGSIGLEVEL@|${siglevel}|" \
+sed -e "s|@LOCALREPO@|${LOCAL_REPO}|g" -e "s|@PKGSIGLEVEL@|${siglevel}|" \
   "${ROOT}/profile/pacman.conf" > "${PROFILE}/pacman.conf"
 grep -q '@' "${PROFILE}/pacman.conf" && die "placeholders left in ${PROFILE}/pacman.conf"
 # The Arch repositories at the fixed date of Choutes Project (the same packages as installed systems).
@@ -202,71 +203,14 @@ while read -r pkg; do
 done < "${PROFILE}/packages.x86_64"
 (( missing == 0 )) || die "some packages were not found; fix profile/packages.x86_64"
 
-# The main Flatpak applications are on the medium (bundled: true in applications.yaml: ProtonPlus, Faugus
-# Launcher, Haruna, Gwenview, Okular, and more), so that the installer does not download them; the
-# others come from Flathub during or after the installation (online-update.sh of
-# choutes-calamares-config).
 mkdir -p "${OUT}"
-
-# The image version is the build date (YYYY.MM.DD). mkarchiso names the image after it and
-# adds IMAGE_VERSION to os-release; the installer shows VERSION_ID, which this hook adds
-# while the image is built (the hook is removed from the image afterwards).
-# SOURCE_DATE_EPOCH may be given to build an image of a release again with its version.
 SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(date +%s)}"
-VERSION="$(date --date="@${SOURCE_DATE_EPOCH}" +%Y.%m.%d)"
-sudo install -d "${PROFILE}/airootfs/etc/pacman.d/hooks"
-sudo tee "${PROFILE}/airootfs/etc/pacman.d/hooks/zz-choutes-image-version.hook" >/dev/null <<HOOK
-# remove from airootfs!
-# Adds the version of this image to os-release, for the installer.
-
-[Trigger]
-Operation = Install
-Type = Package
-Target = choutes-release
-
-[Action]
-Description = Adding the image version ${VERSION} to os-release...
-When = PostTransaction
-Depends = sed
-Exec = /bin/sh -c "sed -i '/^VERSION_ID=/d' /usr/lib/os-release && echo VERSION_ID=${VERSION} >> /usr/lib/os-release"
-HOOK
-echo "==> Image version ${VERSION}"
-# An earlier test image of the same day has the same name; it is replaced.
-rm -f "${OUT}/choutes-project-${VERSION}-stable-x86_64.iso" "${OUT}/choutes-project-${VERSION}-stable-x86_64.iso.sha256" \
-      "${OUT}/choutes-project-${VERSION}-stable-x86_64.applications.lock"
-
-echo "==> Flatpak applications on the medium"
-lock="${OUT}/choutes-project-${VERSION}-stable-x86_64.applications.lock"
-sudo env CHOUTES_BUNDLED_ONLY=1 bash "${ROOT}/scripts/prepare-flatpaks.sh" "${MANIFEST}" "${FLATPAK_ROOT}" "${lock}" \
-  || die "the Flatpak applications for the medium could not be prepared"
-sudo install -d "${PROFILE}/airootfs/var/lib"
-sudo tar --zstd -cpf "${PROFILE}/airootfs/var/lib/choutes-flatpak.tar.zst" -C "${FLATPAK_ROOT}/var/lib/flatpak" . \
-  || die "the Flatpak applications could not be packed"
-sudo tee "${PROFILE}/airootfs/etc/pacman.d/hooks/50-choutes-flatpak.hook" >/dev/null <<'HOOK'
-# remove from airootfs!
-# Unpacks the main Flatpak applications of Choutes Project into the image.
-
-[Trigger]
-Operation = Install
-Type = Package
-Target = flatpak
-
-[Action]
-Description = Unpacking the Flatpak applications of Choutes Project...
-When = PostTransaction
-Depends = tar
-Depends = zstd
-Exec = /bin/sh -c "test -f /var/lib/choutes-flatpak.tar.zst && mkdir -p /var/lib/flatpak && tar --zstd -xpf /var/lib/choutes-flatpak.tar.zst --numeric-owner -C /var/lib/flatpak && rm -f /var/lib/choutes-flatpak.tar.zst"
-HOOK
-du -h "${PROFILE}/airootfs/var/lib/choutes-flatpak.tar.zst" | cut -f1 | sed 's/^/    packed: /'
+rm -f "${OUT}"/choutesos-*x86_64.iso*
 
 echo "==> Building the ISO (${QUALITY} compression)"
 # Packages of the Choutes Project repository are rebuilt with the same version; a cached copy of an
 # earlier build would fail the checksum check. Remove the cached copy of every one of them.
 sudo rm -f "${CACHE}"/choutes-*.pkg.tar.zst*
-for pkg in "${PKG_REPO}"/*.pkg.tar.zst; do
-  sudo rm -f "${CACHE}/${pkg##*/}" "${CACHE}/${pkg##*/}.sig"
-done
 # mkarchiso runs pacstrap through scripts/pacstrap-wrapper, which stops programs that a package
 # left running in the new root and removes mounts left there, so that the image never
 # contains the /proc of this computer.
@@ -277,9 +221,11 @@ sudo env PATH="${ROOT}/scripts/pacstrap-wrapper:${PATH}" CHOUTES_PACSTRAP_MARK="
 sudo chown -R "$(id -u):$(id -g)" "${OUT}"
 [[ -f "${mark}" ]] || die "mkarchiso did not use scripts/pacstrap-wrapper"
 
-echo "==> Checking the image version"
-iso_file="${OUT}/choutes-project-${VERSION}-stable-x86_64.iso"
-[[ -f "${iso_file}" ]] || die "the image is not named after its version: ${iso_file} is missing"
+# No version in the name of the medium.
+built="$(ls -t "${OUT}"/choutesos-*-x86_64.iso 2>/dev/null | head -n 1)"
+[[ -n "${built}" ]] || die "mkarchiso made no image"
+iso_file="${OUT}/choutesos-x86_64.iso"
+mv -f "${built}" "${iso_file}"
 
 echo "==> Checking the image file system"
 mnt="$(mktemp -d)"
@@ -294,19 +240,13 @@ for d in proc sys; do
     die "the image contains files of the build computer; it was deleted"
   fi
 done
-sudo test ! -e "${mnt}/var/lib/choutes-flatpak.tar.zst" || verify_status=1
-if ! grep -x "VERSION_ID=${VERSION}" "${mnt}/usr/lib/os-release" >/dev/null; then
-  echo "error: the installer would not show the version ${VERSION} (VERSION_ID missing in os-release)" >&2
-  verify_status=1
+# The online medium: the installer's package list, no version, no system release.
+sudo test -s "${mnt}/usr/share/choutes/install-packages.txt" \
+  || { echo "error: the package list for the installer is missing" >&2; verify_status=1; }
+if grep -q '^VERSION_ID=' "${mnt}/usr/lib/os-release" 2>/dev/null && grep -q 'ChoutesOS\|Choutes Project' "${mnt}/usr/lib/os-release"; then
+  echo "error: the medium has a ChoutesOS version" >&2; verify_status=1
 fi
-sudo test ! -e "${mnt}/etc/pacman.d/hooks/zz-choutes-image-version.hook" \
-  || { echo "error: the image version hook was left in the image" >&2; verify_status=1; }
-# The main Flatpak applications are on the medium, unpacked (the archive and its hook are gone).
-sudo test ! -e "${mnt}/etc/pacman.d/hooks/50-choutes-flatpak.hook" \
-  || { echo "error: the Flatpak unpack hook was left in the image" >&2; verify_status=1; }
-while read -r id; do
-  sudo test -d "${mnt}/var/lib/flatpak/app/${id}" || { echo "error: ${id} is not on the medium" >&2; verify_status=1; }
-done < <(CHOUTES_BUNDLED_ONLY=1 python3 "${ROOT}/scripts/manifest.py" "${MANIFEST}" flatpaks | awk '{print $1}')
+sudo test -f "${mnt}/etc/calamares/settings.conf" || { echo "error: the installer is missing" >&2; verify_status=1; }
 sudo umount "${mnt}"
 rmdir "${mnt}"
 (( verify_status == 0 )) || die "the image did not pass its checks (see the messages above)"

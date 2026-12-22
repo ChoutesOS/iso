@@ -12,6 +12,15 @@
 
 Build profile for the Choutes Project live and installation ISO, based on [archiso](https://wiki.archlinux.org/title/Archiso).
 
+## Online installation medium (branch `online`)
+
+The medium has the installer only and no version: `bash build-iso.sh` builds `choutesos-x86_64.iso`
+(live system: `profile/live-packages.x86_64`). The installer installs ChoutesOS from the internet: every
+package of `profile/applications.yaml` from the Arch repositories (at the ChoutesOS date) and the ChoutesOS
+repository, the AUR packages from the medium, the kernel `linux-choutes`, the updates and the Flatpak
+applications. The installed system gets its version from `choutes-release`. The installer is the branch
+`online` of ChoutesOS/installer (`installer-pkg/PKGBUILD`).
+
 ## Status
 
 This repository is private. It produces the Choutes Project images; the first release is Choutes Project 2026.11.06. Installed systems are updated through the Choutes Project package repository (built from choutes-pkgs, published in Choutes-Project/packages); a new image is built only when the installation medium itself must change.

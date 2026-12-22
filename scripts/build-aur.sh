@@ -49,7 +49,18 @@ while read -r base version pkgs; do
   git -C "${dir}" checkout -q --detach "${commit}"
   echo "    AUR commit ${commit}"
   grep -E '^\s*source(_x86_64)? = ' "${dir}/.SRCINFO" | sed 's/^/    /' || true
-  ( cd "${dir}" && makepkg --syncdeps --rmdeps --needed --noconfirm --cleanbuild --clean --force )
+  # The signing keys the recipe names (validpgpkeys): its keys/pgp folder, else a keyserver; without a key,
+  # makepkg checks the sources by the sha256sums of this pinned AUR commit only.
+  pgp=()
+  for key in $(sed -n 's/^\s*validpgpkeys = //p' "${dir}/.SRCINFO"); do
+    gpg --batch --list-keys "${key}" >/dev/null 2>&1 && continue
+    [[ -f "${dir}/keys/pgp/${key}.asc" ]] && gpg --batch --import "${dir}/keys/pgp/${key}.asc" >/dev/null 2>&1 && continue
+    gpg --batch --keyserver hkps://keyserver.ubuntu.com --recv-keys "${key}" >/dev/null 2>&1 && continue
+    gpg --batch --keyserver hkps://keys.openpgp.org --recv-keys "${key}" >/dev/null 2>&1 && continue
+    echo "    warning: signing key ${key} not available; checking ${base} by its sha256sums only"
+    pgp=(--skippgpcheck)
+  done
+  ( cd "${dir}" && makepkg --syncdeps --rmdeps --needed --noconfirm --cleanbuild --clean --force "${pgp[@]}" )
   for p in ${pkgs}; do
     mapfile -t found < <(compgen -G "${dir}/${p}-${version}-*.pkg.tar.zst" || true)
     [[ ${#found[@]} -gt 0 ]] || die "${base}: package ${p} ${version} was not produced"

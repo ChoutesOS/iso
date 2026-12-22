@@ -1,0 +1,28 @@
+# Maintainer: Choutes Project <admin@choutes.com>
+# The installer of the online installation medium (branch online of ChoutesOS/installer), built by
+# build-iso.sh into the local repository of the image.
+pkgname=choutes-calamares-config
+pkgver=5.3.7
+pkgrel=1
+_commit=5c121b74152809e6397ac4ae124485c7866a4962
+pkgdesc='Choutes Project configuration, branding, and slideshow for the Calamares installer'
+arch=('any')
+url='https://github.com/ChoutesOS/installer'
+license=('GPL-3.0-or-later')
+conflicts=('choutesos-calamares-config')
+replaces=('choutesos-calamares-config')
+makedepends=('git')
+backup=('etc/calamares/settings.conf')
+source=("${pkgname}::git+https://github.com/ChoutesOS/installer.git#commit=${_commit}")
+sha256sums=('SKIP')
+
+package() {
+  cd "${srcdir}/${pkgname}"
+  install -Dm644 settings.conf "${pkgdir}/etc/calamares/settings.conf"
+  install -d "${pkgdir}/etc/calamares/modules"
+  install -m644 modules/*.conf "${pkgdir}/etc/calamares/modules/"
+  install -d "${pkgdir}/usr/share/calamares/branding/choutes"
+  cp -a branding/choutes/. "${pkgdir}/usr/share/calamares/branding/choutes/"
+  install -d "${pkgdir}/usr/lib/choutes/calamares"
+  install -m755 scripts/*.sh "${pkgdir}/usr/lib/choutes/calamares/"
+}

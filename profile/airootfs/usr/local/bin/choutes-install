@@ -1,9 +1,8 @@
 #!/usr/bin/bash
 # Starts the Choutes Project installer from the live session and waits until it is closed.
 # Before that:
-#   - Graphics: Choutes Project supports AMD and Intel graphics. A computer with only NVIDIA
-#     graphics cannot be installed (a message says so); a laptop with Intel or AMD graphics and
-#     an NVIDIA chip gets a notice and can be installed (it uses the Intel or AMD graphics).
+#   - Graphics: a computer with NVIDIA graphics gets a notice: the NVIDIA driver is installed after the
+#     installation in Driver Manager.
 #   - The installation medium: choutes-medium links the system image and the kernel in
 #     /run/choutes/medium (also when the medium was copied to memory).
 #   - Processor: the level of the processor (from glibc) is written to /run/choutes-cpu.conf.
@@ -21,18 +20,10 @@ while read -r vendor; do
     *) other=1 ;;
   esac
 done < <(lspci -n 2>/dev/null | awk '$2 ~ /^03/ {split($3, id, ":"); print id[1]}')
-if (( nvidia == 1 && other == 0 )); then
-  kdialog --title "${TITLE}" --icon dialog-warning --error "NVIDIA graphics cards are not supported by Choutes Project.
+if (( nvidia == 1 )); then
+  kdialog --title "${TITLE}" --icon dialog-information --msgbox "This computer has NVIDIA graphics.
 
-This computer has only NVIDIA graphics, so Choutes Project cannot be installed on it. Choutes Project supports AMD and Intel graphics.
-
-More information: help.choutes.com"
-  exit 1
-fi
-if (( nvidia == 1 && other == 1 )); then
-  kdialog --title "${TITLE}" --icon dialog-information --msgbox "This computer also has an NVIDIA graphics chip.
-
-NVIDIA graphics are not supported by Choutes Project. The installation continues, and Choutes Project uses the Intel or AMD graphics of this computer. Games and applications run on those graphics, not on the NVIDIA chip."
+Choutes Project is installed with the open graphics driver. After the installation, open Driver Manager to install the NVIDIA driver for this card."
 fi
 
 # Processor level: x86-64-v3 (and v4) use the modern kernel, older ones the LTS kernel.
