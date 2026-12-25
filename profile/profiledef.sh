@@ -3,14 +3,15 @@
 
 iso_name="choutesos"
 iso_label="CHOUTES_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
-iso_publisher="Choutes Project <https://choutes.com>"
+iso_publisher="ChoutesOS <https://choutes.com>"
 iso_application="ChoutesOS Live and Installation Medium"
 # The online medium has no version: scripts/build.sh names it choutesos-x86_64.iso (mkarchiso needs a value here).
 iso_version="online"
 install_dir="arch"
 buildmodes=('iso')
+# GRUB for UEFI computers; SYSLINUX for BIOS computers (archiso has no GRUB boot mode for BIOS).
 bootmodes=('bios.syslinux'
-           'uefi.systemd-boot')
+           'uefi.grub')
 pacman_conf="pacman.conf"
 airootfs_image_type="squashfs"
 if [[ "${CHOUTES_ISO_QUALITY:-fast}" == "release" ]]; then

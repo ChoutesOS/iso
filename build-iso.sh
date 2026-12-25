@@ -14,7 +14,7 @@ repo="${base}/localrepo/x86_64"
 die() { echo "STOP: $*" >&2; exit 1; }
 
 echo "==> 1. Tools"
-miss="$(pacman -T archiso base-devel git python-yaml squashfs-tools 2>/dev/null | tr '\n' ' ')" || true
+miss="$(pacman -T archiso grub base-devel git python-yaml squashfs-tools 2>/dev/null | tr '\n' ' ')" || true
 [ -z "${miss}" ] || die "install them, then run again:  sudo pacman -S --needed ${miss}"
 pacman-key --list-keys admin@choutes.com >/dev/null 2>&1 || sudo pacman-key --list-keys admin@choutes.com >/dev/null 2>&1 \
   || die "the ChoutesOS signing key is not in the pacman keyring (sudo pacman -S choutes-keyring)"

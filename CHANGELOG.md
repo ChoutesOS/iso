@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### ChoutesOS 2026.12.26
+
+- The installation medium starts with GRUB on UEFI computers; systemd-boot is removed from the medium. BIOS computers keep the SYSLINUX menu, the only BIOS boot mode of the image builder.
+- The live system is named `choutesos`, and the medium names ChoutesOS as its publisher.
+
 ### ChoutesOS 2026.11.14
 
 - GParted on the installation medium has the dark Breeze look of the live session, so the icons of its tool bar show (it runs as root and did not get the settings of the live session).

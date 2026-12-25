@@ -61,7 +61,8 @@ rm -rf "${PROFILE}/airootfs/etc/motd" \
        "${PROFILE}/airootfs/root/.zlogin" \
        "${PROFILE}/airootfs/usr/local/bin/choose-mirror" \
        "${PROFILE}/airootfs/usr/local/bin/Installation_guide" \
-       "${PROFILE}/airootfs/usr/local/bin/livecd-sound"
+       "${PROFILE}/airootfs/usr/local/bin/livecd-sound" \
+       "${PROFILE}/efiboot"
 find "${PROFILE}/airootfs/etc/systemd/system" \( -name 'systemd-networkd*' -o -name 'iwd*' -o -name 'sshd*' \
   -o -name 'reflector*' -o -name 'choose-mirror*' -o -name 'livecd-*' -o -name 'cloud-*' -o -name 'hv_*' \) \
   -exec rm -rf {} + 2>/dev/null || true
@@ -121,24 +122,76 @@ for file in "${PROFILE}"/efiboot/loader/entries/*.conf "${PROFILE}"/syslinux/*.c
   sed -i -E -e "s#/vmlinuz-linux([[:space:]]|\$)#/vmlinuz-${KERNEL}\1#g" \
             -e "s#/initramfs-linux\.img#/initramfs-${KERNEL}.img#g" "${file}"
 done
-entry="${PROFILE}/efiboot/loader/entries/01-archiso-linux.conf"
-grep -q "vmlinuz-${KERNEL}" "${entry}" || die "could not set the kernel in ${entry}"
-sed -i 's/^title .*/title    Install ChoutesOS/' "${entry}"
+# The boot menu of the medium: GRUB for UEFI computers (uefi.grub in profiledef.sh), SYSLINUX for BIOS
+# computers (archiso has no GRUB boot mode for BIOS).
+grubcfg="${PROFILE}/grub/grub.cfg"
+grep -q "vmlinuz-${KERNEL}" "${grubcfg}" || die "could not set the kernel in ${grubcfg}"
 sys="${PROFILE}/syslinux/archiso_sys-linux.cfg"
 grep -q "vmlinuz-${KERNEL}" "${sys}" || die "could not set the kernel in ${sys}"
 # No entries with speech (the stock accessibility entries of archiso).
-rm -f "${PROFILE}"/efiboot/loader/entries/*speech*.conf
 awk 'BEGIN{skip=0} /^LABEL /{skip=($0 ~ /speech/)} !skip' "${sys}" > "${sys}.new" && mv "${sys}.new" "${sys}"
 sed -i -E 's/^MENU LABEL .*(x86_64|%ARCH%).*BIOS.*/MENU LABEL Install ChoutesOS/' "${sys}"
 
 # Compatibility mode: basic graphics (no kernel mode setting), for computers or graphics cards that do
 # not show the installer.
-sed -e "s#vmlinuz-${KERNEL}#vmlinuz-${KERNEL_LTS}#; s#initramfs-${KERNEL}\.img#initramfs-${KERNEL_LTS}.img#" \
-    -e 's/^title .*/title    Install ChoutesOS (compatibility mode, basic graphics)/' \
-    -e 's/^sort-key .*/sort-key 01b/' -e '/^options / s/$/ nomodeset/' \
-    "${entry}" > "${PROFILE}/efiboot/loader/entries/01b-choutes-compatibility.conf"
-grep -q 'nomodeset' "${PROFILE}/efiboot/loader/entries/01b-choutes-compatibility.conf" \
+# GRUB: "Install ChoutesOS" and the compatibility mode in place of the stock entry; no speech entry and no
+# start tune; the menu is shown for 10 seconds.
+for cfg in "${PROFILE}"/grub/*.cfg; do
+  [[ -f "${cfg}" ]] || continue
+  python3 - "${cfg}" "${KERNEL}" "${KERNEL_LTS}" <<'PY' || die "could not prepare the GRUB menu of the medium (${cfg})"
+import re
+import sys
+
+path, kernel, kernel_lts = sys.argv[1:4]
+lines = open(path, encoding="utf-8").read().split("\n")
+out, i, main_done = [], 0, False
+title = re.compile(r"""^(\s*menuentry\s+)(["'])(.*?)\2""")
+while i < len(lines):
+    line = lines[i]
+    if line.strip().startswith("play "):
+        i += 1
+        continue
+    if re.match(r"^\s*timeout=", line):
+        out.append(re.sub(r"timeout=.*", "timeout=10", line))
+        i += 1
+        continue
+    if not title.match(line):
+        out.append(line)
+        i += 1
+        continue
+    j = i
+    while j < len(lines) and lines[j].strip() != "}":
+        j += 1
+    block = lines[i:j + 1]
+    i = j + 1
+    text = "\n".join(block)
+    if "archisobasedir" not in text:
+        out.extend(block)
+        continue
+    if "accessibility" in text or "speech" in text.lower():
+        continue
+    if main_done:
+        out.extend(block)
+        continue
+    main_done = True
+    main = list(block)
+    main[0] = title.sub(r'\1"Install ChoutesOS"', main[0], count=1)
+    compat = list(block)
+    compat[0] = title.sub(r'\1"Install ChoutesOS (compatibility mode, basic graphics)"', compat[0], count=1)
+    compat[0] = re.sub(r"--id\s+(['\"]?)[^\s'\"]+\1", "--id 'choutesos-compatibility'", compat[0])
+    compat[0] = re.sub(r"\s--hotkey\s+\S+", "", compat[0])
+    compat = [l.replace(f"vmlinuz-{kernel}", f"vmlinuz-{kernel_lts}").replace(f"initramfs-{kernel}.img", f"initramfs-{kernel_lts}.img")
+              for l in compat]
+    compat = [l.rstrip() + " nomodeset" if l.strip().startswith("linux ") else l for l in compat]
+    out.extend(main + compat)
+if not main_done:
+    sys.exit(f"no install entry in {path}")
+open(path, "w", encoding="utf-8").write("\n".join(out))
+PY
+done
+grep -q '"Install ChoutesOS (compatibility mode, basic graphics)"' "${grubcfg}" \
   || die "could not create the compatibility boot entry"
+# SYSLINUX (BIOS): the same entries.
 cat >> "${sys}" <<MENU
 
 LABEL choutes-compatibility
@@ -154,9 +207,9 @@ MENU
 # Boot menu branding and boot splash; no kernel or udev messages before the splash. copytoram=n: the
 # medium stays mounted (the installer reads the system image and the kernel from it; with the image
 # copied to memory, archiso unmounts the medium).
-grep -rl "Arch Linux" "${PROFILE}/efiboot" "${PROFILE}/syslinux" "${PROFILE}/grub" 2>/dev/null \
+grep -rl "Arch Linux" "${PROFILE}/syslinux" "${PROFILE}/grub" 2>/dev/null \
   | xargs -r sed -i -e 's/Arch Linux install medium/ChoutesOS/g' -e 's/Arch Linux/ChoutesOS/g'
-for file in "${PROFILE}"/efiboot/loader/entries/*.conf "${PROFILE}"/syslinux/*.cfg; do
+for file in "${PROFILE}"/syslinux/*.cfg "${PROFILE}"/grub/*.cfg; do
   [[ -f "${file}" ]] || continue
   sed -i -E '/archisobasedir/{/ splash/!s/$/ quiet splash loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0/}' "${file}"
   sed -i -E '/archisobasedir/{/ copytoram=/!s/$/ copytoram=n/}' "${file}"
@@ -165,22 +218,25 @@ for file in "${PROFILE}"/efiboot/loader/entries/*.conf "${PROFILE}"/syslinux/*.c
   # picture of KDE Plasma was garbled on some of them (pack 229). Not in compatibility mode.
   sed -i -E '/archisobasedir/{/ nomodeset/!{/ amdgpu\.si_support=/!s/$/ radeon.si_support=0 amdgpu.si_support=1 radeon.cik_support=0 amdgpu.cik_support=1/}}' "${file}"
 done
-grep -q 'amdgpu.si_support=1' "${entry}" || die "could not set the amdgpu driver for old AMD graphics in ${entry}"
-grep -q 'copytoram=n' "${entry}" || die "could not keep the medium mounted (copytoram=n) in ${entry}"
+grep -q 'amdgpu.si_support=1' "${grubcfg}" || die "could not set the amdgpu driver for old AMD graphics in ${grubcfg}"
+grep -q 'copytoram=n' "${grubcfg}" || die "could not keep the medium mounted (copytoram=n) in ${grubcfg}"
+grep -q '"Install ChoutesOS"' "${grubcfg}" || die "the GRUB menu of the medium has no Install ChoutesOS entry"
+grep -q "uefi.grub" "${PROFILE}/profiledef.sh" || die "the medium does not use GRUB for UEFI"
+! grep -q "systemd-boot" "${PROFILE}/profiledef.sh" || die "the medium still uses systemd-boot"
+[[ ! -e "${PROFILE}/efiboot" ]] || die "the medium still has the systemd-boot menu (efiboot)"
 initcpio="${PROFILE}/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
 sed -i -E '/^HOOKS=/ s/\budev\b/udev plymouth/' "${initcpio}"
 grep -q 'plymouth' "${initcpio}" || die "could not add the plymouth hook to ${initcpio}"
 # Network boot hooks are not used and need packages that are not installed.
 sed -i -E 's/ archiso_pxe_(common|nbd|http|nfs)//g' "${initcpio}"
 
-# The boot menu is shown for 10 seconds: install, or compatibility mode. UEFI also offers
-# Restart and Shut Down (systemd-boot).
-loader="${PROFILE}/efiboot/loader/loader.conf"
-if [[ -f "${loader}" ]]; then
-  if grep -q '^timeout' "${loader}"; then sed -i 's/^timeout.*/timeout 10/' "${loader}"; else echo 'timeout 10' >> "${loader}"; fi
-  grep -q '^auto-poweroff' "${loader}" || echo 'auto-poweroff yes' >> "${loader}"
-  grep -q '^auto-reboot' "${loader}" || echo 'auto-reboot yes' >> "${loader}"
-fi
+# The boot menu is shown for 10 seconds: install, or compatibility mode. GRUB (UEFI) also offers
+# Restart and Shut Down, in the ChoutesOS colours: white text and a violet selection.
+for f in "${PROFILE}"/grub/*.cfg; do
+  [[ -f "${f}" ]] || continue
+  grep -q "menu_color_highlight" "${f}" && continue
+  { printf 'set menu_color_normal=light-gray/black\nset menu_color_highlight=white/magenta\nset color_normal=light-gray/black\n'; cat "${f}"; } > "${f}.new" && mv "${f}.new" "${f}"
+done
 syshead="${PROFILE}/syslinux/archiso_head.cfg"
 if [[ -f "${syshead}" ]]; then
   sed -i -E 's/^TIMEOUT .*/TIMEOUT 100/' "${syshead}"

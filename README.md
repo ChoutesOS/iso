@@ -81,6 +81,8 @@ The image boots `linux-choutesproject-lts`, the ChoutesOS LTS kernel built for e
 
 The boot menu of the image is shown for 10 seconds with two choices: install ChoutesOS, or the compatibility mode (basic graphics with `nomodeset` and the Arch Linux LTS kernel) for computers or graphics cards that do not show the installer.
 
+UEFI computers start the image with GRUB; BIOS computers start it with SYSLINUX, the only BIOS boot mode of archiso. The image has no systemd-boot.
+
 ## Known limits
 
 - Secure Boot is not supported. Disable it in your firmware settings to boot the ISO.
