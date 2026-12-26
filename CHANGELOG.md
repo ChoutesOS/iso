@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### ChoutesOS 2026.12.26
 
-- The installation medium starts with GRUB on UEFI computers; systemd-boot is removed from the medium. BIOS computers keep the SYSLINUX menu, the only BIOS boot mode of the image builder.
+- The installation medium starts with GRUB on BIOS and UEFI computers, from a DVD or a USB stick. systemd-boot and SYSLINUX are removed from the medium.
 - The live system is named `choutesos`, and the medium names ChoutesOS as its publisher.
 
 ### ChoutesOS 2026.11.14

@@ -150,7 +150,6 @@ native:
       - memtest86+-efi
       - os-prober
       - mtools
-      - syslinux
       - calamares
       - ckbcomp
       - kdialog

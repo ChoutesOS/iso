@@ -81,7 +81,7 @@ The image boots `linux-choutesproject-lts`, the ChoutesOS LTS kernel built for e
 
 The boot menu of the image is shown for 10 seconds with two choices: install ChoutesOS, or the compatibility mode (basic graphics with `nomodeset` and the Arch Linux LTS kernel) for computers or graphics cards that do not show the installer.
 
-UEFI computers start the image with GRUB; BIOS computers start it with SYSLINUX, the only BIOS boot mode of archiso. The image has no systemd-boot.
+BIOS and UEFI computers both start the image with GRUB, from a DVD or a USB stick. The image has no systemd-boot and no SYSLINUX.
 
 ## Known limits
 

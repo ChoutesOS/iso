@@ -9,8 +9,8 @@ iso_application="ChoutesOS Live and Installation Medium"
 iso_version="online"
 install_dir="arch"
 buildmodes=('iso')
-# GRUB for UEFI computers; SYSLINUX for BIOS computers (archiso has no GRUB boot mode for BIOS).
-bootmodes=('bios.syslinux'
+# GRUB for BIOS and UEFI computers (bios.grub: scripts/mkarchiso-bios-grub.sh).
+bootmodes=('bios.grub'
            'uefi.grub')
 pacman_conf="pacman.conf"
 airootfs_image_type="squashfs"

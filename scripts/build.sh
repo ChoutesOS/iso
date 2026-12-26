@@ -62,7 +62,8 @@ rm -rf "${PROFILE}/airootfs/etc/motd" \
        "${PROFILE}/airootfs/usr/local/bin/choose-mirror" \
        "${PROFILE}/airootfs/usr/local/bin/Installation_guide" \
        "${PROFILE}/airootfs/usr/local/bin/livecd-sound" \
-       "${PROFILE}/efiboot"
+       "${PROFILE}/efiboot" \
+       "${PROFILE}/syslinux"
 find "${PROFILE}/airootfs/etc/systemd/system" \( -name 'systemd-networkd*' -o -name 'iwd*' -o -name 'sshd*' \
   -o -name 'reflector*' -o -name 'choose-mirror*' -o -name 'livecd-*' -o -name 'cloud-*' -o -name 'hv_*' \) \
   -exec rm -rf {} + 2>/dev/null || true
@@ -90,7 +91,6 @@ grep -qx 'tesseract-data-eng' "${PROFILE}/packages.x86_64" || echo tesseract-dat
 install -Dm644 /dev/null "${PROFILE}/airootfs/usr/share/choutes/applications.json"
 python3 "${ROOT}/scripts/manifest.py" "${MANIFEST}" json > "${PROFILE}/airootfs/usr/share/choutes/applications.json"
 cp "${ROOT}/profile/profiledef.sh" "${PROFILE}/profiledef.sh"
-cp "${ROOT}/profile/syslinux/splash.png" "${PROFILE}/syslinux/splash.png"
 siglevel=""
 [[ "${CHOUTES_UNSIGNED_TEST:-0}" == 1 ]] && siglevel="SigLevel = Optional TrustAll\n"
 sed -e "s|@LOCALREPO@|${LOCAL_REPO}|g" -e "s|@PKGSIGLEVEL@|${siglevel}|" \
@@ -117,20 +117,15 @@ sed -i "/^\[options\]/a CacheDir = ${CACHE}/" "${PROFILE}/pacman.conf"
 grep -q "^CacheDir = ${CACHE}/" "${PROFILE}/pacman.conf" || die "could not set the package cache"
 
 # Kernels: boot the Arch Linux LTS kernel.
-for file in "${PROFILE}"/efiboot/loader/entries/*.conf "${PROFILE}"/syslinux/*.cfg "${PROFILE}"/grub/*.cfg; do
+for file in "${PROFILE}"/grub/*.cfg; do
   [[ -f "${file}" ]] || continue
   sed -i -E -e "s#/vmlinuz-linux([[:space:]]|\$)#/vmlinuz-${KERNEL}\1#g" \
             -e "s#/initramfs-linux\.img#/initramfs-${KERNEL}.img#g" "${file}"
 done
-# The boot menu of the medium: GRUB for UEFI computers (uefi.grub in profiledef.sh), SYSLINUX for BIOS
-# computers (archiso has no GRUB boot mode for BIOS).
+# The boot menu of the medium is GRUB, on UEFI computers (uefi.grub in profiledef.sh) and on BIOS computers
+# (bios.grub, scripts/mkarchiso-bios-grub.sh): one menu, boot/grub/grub.cfg.
 grubcfg="${PROFILE}/grub/grub.cfg"
 grep -q "vmlinuz-${KERNEL}" "${grubcfg}" || die "could not set the kernel in ${grubcfg}"
-sys="${PROFILE}/syslinux/archiso_sys-linux.cfg"
-grep -q "vmlinuz-${KERNEL}" "${sys}" || die "could not set the kernel in ${sys}"
-# No entries with speech (the stock accessibility entries of archiso).
-awk 'BEGIN{skip=0} /^LABEL /{skip=($0 ~ /speech/)} !skip' "${sys}" > "${sys}.new" && mv "${sys}.new" "${sys}"
-sed -i -E 's/^MENU LABEL .*(x86_64|%ARCH%).*BIOS.*/MENU LABEL Install ChoutesOS/' "${sys}"
 
 # Compatibility mode: basic graphics (no kernel mode setting), for computers or graphics cards that do
 # not show the installer.
@@ -191,25 +186,13 @@ PY
 done
 grep -q '"Install ChoutesOS (compatibility mode, basic graphics)"' "${grubcfg}" \
   || die "could not create the compatibility boot entry"
-# SYSLINUX (BIOS): the same entries.
-cat >> "${sys}" <<MENU
-
-LABEL choutes-compatibility
-TEXT HELP
-For computers or graphics cards that do not show the installer: basic graphics.
-ENDTEXT
-MENU LABEL Install ChoutesOS (compatibility mode, basic graphics)
-LINUX /%INSTALL_DIR%/boot/%ARCH%/vmlinuz-${KERNEL_LTS}
-INITRD /%INSTALL_DIR%/boot/%ARCH%/initramfs-${KERNEL_LTS}.img
-APPEND archisobasedir=%INSTALL_DIR% archisosearchuuid=%ARCHISO_UUID% %KERNEL_PARAMS% nomodeset
-MENU
 
 # Boot menu branding and boot splash; no kernel or udev messages before the splash. copytoram=n: the
 # medium stays mounted (the installer reads the system image and the kernel from it; with the image
 # copied to memory, archiso unmounts the medium).
-grep -rl "Arch Linux" "${PROFILE}/syslinux" "${PROFILE}/grub" 2>/dev/null \
+{ grep -rl "Arch Linux" "${PROFILE}/grub" 2>/dev/null || true; } \
   | xargs -r sed -i -e 's/Arch Linux install medium/ChoutesOS/g' -e 's/Arch Linux/ChoutesOS/g'
-for file in "${PROFILE}"/syslinux/*.cfg "${PROFILE}"/grub/*.cfg; do
+for file in "${PROFILE}"/grub/*.cfg; do
   [[ -f "${file}" ]] || continue
   sed -i -E '/archisobasedir/{/ splash/!s/$/ quiet splash loglevel=3 rd.udev.log_level=3 vt.global_cursor_default=0/}' "${file}"
   sed -i -E '/archisobasedir/{/ copytoram=/!s/$/ copytoram=n/}' "${file}"
@@ -221,27 +204,25 @@ done
 grep -q 'amdgpu.si_support=1' "${grubcfg}" || die "could not set the amdgpu driver for old AMD graphics in ${grubcfg}"
 grep -q 'copytoram=n' "${grubcfg}" || die "could not keep the medium mounted (copytoram=n) in ${grubcfg}"
 grep -q '"Install ChoutesOS"' "${grubcfg}" || die "the GRUB menu of the medium has no Install ChoutesOS entry"
-grep -q "uefi.grub" "${PROFILE}/profiledef.sh" || die "the medium does not use GRUB for UEFI"
+grep -q "'uefi.grub'" "${PROFILE}/profiledef.sh" || die "the medium does not use GRUB for UEFI"
+grep -q "'bios.grub'" "${PROFILE}/profiledef.sh" || die "the medium does not use GRUB for BIOS"
+! grep -q "syslinux" "${PROFILE}/profiledef.sh" || die "the medium still uses SYSLINUX"
 ! grep -q "systemd-boot" "${PROFILE}/profiledef.sh" || die "the medium still uses systemd-boot"
 [[ ! -e "${PROFILE}/efiboot" ]] || die "the medium still has the systemd-boot menu (efiboot)"
+[[ ! -e "${PROFILE}/syslinux" ]] || die "the medium still has the SYSLINUX menu"
 initcpio="${PROFILE}/airootfs/etc/mkinitcpio.conf.d/archiso.conf"
 sed -i -E '/^HOOKS=/ s/\budev\b/udev plymouth/' "${initcpio}"
 grep -q 'plymouth' "${initcpio}" || die "could not add the plymouth hook to ${initcpio}"
 # Network boot hooks are not used and need packages that are not installed.
 sed -i -E 's/ archiso_pxe_(common|nbd|http|nfs)//g' "${initcpio}"
 
-# The boot menu is shown for 10 seconds: install, or compatibility mode. GRUB (UEFI) also offers
+# The boot menu is shown for 10 seconds: install, or compatibility mode. GRUB also offers
 # Restart and Shut Down, in the ChoutesOS colours: white text and a violet selection.
 for f in "${PROFILE}"/grub/*.cfg; do
   [[ -f "${f}" ]] || continue
   grep -q "menu_color_highlight" "${f}" && continue
   { printf 'set menu_color_normal=light-gray/black\nset menu_color_highlight=white/magenta\nset color_normal=light-gray/black\n'; cat "${f}"; } > "${f}.new" && mv "${f}.new" "${f}"
 done
-syshead="${PROFILE}/syslinux/archiso_head.cfg"
-if [[ -f "${syshead}" ]]; then
-  sed -i -E 's/^TIMEOUT .*/TIMEOUT 100/' "${syshead}"
-  sed -i '/^MENU HIDDEN/d' "${syshead}"
-fi
 
 echo "==> Checking that every package can be found"
 DB="${WORK}/db"
@@ -272,8 +253,22 @@ sudo rm -f "${CACHE}"/choutes-*.pkg.tar.zst*
 # contains the /proc of this computer.
 mark="${WORK}/pacstrap-wrapper.used"
 sudo rm -f "${mark}"
+# mkarchiso with the boot mode bios.grub (GRUB for BIOS computers, scripts/mkarchiso-bios-grub.sh), added
+# before the command line of a copy of it.
+mkarchiso_src="$(command -v mkarchiso)"
+for fn in _make_common_bootmode_grub_cfg _add_common_xorrisofs_options_uefi _run_once _msg_info _msg_error; do
+  grep -q "^${fn}()" "${mkarchiso_src}" || die "this archiso has no ${fn}: update scripts/mkarchiso-bios-grub.sh"
+done
+grep -q '^while getopts' "${mkarchiso_src}" || die "this archiso has no command line: update scripts/mkarchiso-bios-grub.sh"
+MKARCHISO="${WORK}/mkarchiso"
+awk -v f="${ROOT}/scripts/mkarchiso-bios-grub.sh" \
+  '/^while getopts/ && !done { while ((getline l < f) > 0) print l; print ""; done = 1 } { print }' \
+  "${mkarchiso_src}" > "${MKARCHISO}"
+chmod 755 "${MKARCHISO}"
+bash -O extglob -n "${MKARCHISO}" && grep -q '^_make_bootmode_bios.grub()' "${MKARCHISO}" \
+  || die "could not add GRUB for BIOS to mkarchiso"
 sudo env PATH="${ROOT}/scripts/pacstrap-wrapper:${PATH}" CHOUTES_PACSTRAP_MARK="${mark}" \
-  SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" CHOUTES_ISO_QUALITY="${QUALITY}" mkarchiso -v -w "${WORK}/work" -o "${OUT}" "${PROFILE}"
+  SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH}" CHOUTES_ISO_QUALITY="${QUALITY}" "${MKARCHISO}" -v -w "${WORK}/work" -o "${OUT}" "${PROFILE}"
 sudo chown -R "$(id -u):$(id -g)" "${OUT}"
 [[ -f "${mark}" ]] || die "mkarchiso did not use scripts/pacstrap-wrapper"
 
