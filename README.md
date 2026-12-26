@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Choutes-Project/.github/main/assets/banner.png" alt="ChoutesOS" width="100%">
+  <img src="https://raw.githubusercontent.com/ChoutesOS/.github/main/assets/banner.png" alt="ChoutesOS" width="100%">
 </p>
 
 <p align="center">
@@ -8,7 +8,7 @@
   <a href="https://sociabuzz.com/choutesproject/tribe"><b>Donate</b></a>
 </p>
 
-# choutes-iso
+# ChoutesOS ISO
 
 Build profile for the ChoutesOS live and installation ISO, based on [archiso](https://wiki.archlinux.org/title/Archiso).
 
@@ -23,36 +23,34 @@ applications. The installed system gets its version from `choutes-release`. The 
 
 ## Status
 
-This repository is private. It produces the ChoutesOS images; the first release is ChoutesOS 2026.11.06. Installed systems are updated through the ChoutesOS package repository (built from choutes-pkgs, published in Choutes-Project/packages); a new image is built only when the installation medium itself must change.
+This repository is public. It produces the ChoutesOS installation medium. Installed systems are updated through the ChoutesOS package repository (packages.choutes.com, built from [ChoutesOS/pkgbuilds](https://github.com/ChoutesOS/pkgbuilds)); a new medium is built only when the installation medium itself must change.
 
 ## Repository layout
 
 | Path | Contents |
 | --- | --- |
-| `profile/applications.yaml` | The application and package manifest: native packages, AUR packages, and the bundled Flatpak applications |
+| `build-iso.sh` | Builds the medium on your computer in one command |
+| `installer-pkg/` | The installer package of the medium (branch `online` of ChoutesOS/installer) |
+| `profile/applications.yaml` | The application and package manifest: native packages, AUR packages and Flatpak applications |
+| `profile/live-packages.x86_64` | The packages of the live system |
 | `profile/` | The ChoutesOS overlay for the archiso `releng` profile: boot configuration and files for the live system |
 | `scripts/build.sh` | Builds the ISO |
+| `scripts/mkarchiso-bios-grub.sh` | The GRUB boot mode for BIOS computers, added to the image builder by `scripts/build.sh` |
 | `scripts/build-aur.sh` | Builds the AUR packages of the manifest at their pinned versions into the local repository |
-| `scripts/prepare-flatpaks.sh` | Prepares the Flatpak system installation that is bundled in the image |
+| `scripts/prepare-flatpaks.sh` | Prepares a Flatpak system installation from the manifest |
 | `scripts/manifest.py` | Reads the manifest for the other scripts |
 | `scripts/trust-key.sh` | Adds the ChoutesOS package signing key to your pacman keyring |
 | `scripts/qemu.sh` | Boots an ISO in QEMU/KVM, in UEFI or BIOS mode, with or without network |
 
 ## Applications
 
-Graphical applications are Flatpaks from Flathub; the ChoutesOS Store (in `choutes-welcome`) installs applications from Flathub, the Arch repositories, and the AUR, and installs the updates. Applications that need native integration are native packages: Steam, Discord, Spectacle, the Helium browser, `paru`, and the KDE system applications. `profile/applications.yaml` lists every application with its source.
-
-The Flatpak applications, their runtimes, and their extensions are downloaded when the image is built and stored in the image as a complete Flatpak system installation (`/var/lib/flatpak`, an OSTree repository with deployed applications). The installer copies it to the new system together with everything else, so installation needs no internet connection and no application is downloaded after the first start. Flathub stays configured, so the applications are updated normally afterwards. The exact refs and commits of every build are written to `applications.lock` next to the ISO.
+The installer installs every application of `profile/applications.yaml` from the internet: native packages from the Arch repositories and the ChoutesOS repository, the AUR packages built into the medium, and Flatpak applications from Flathub. On the installed system, Software installs applications and their updates, and Settings > Updates installs the system updates.
 
 ## Building
 
-Requirements: an Arch Linux system with `archiso`, `flatpak`, `ostree`, `python-yaml`, `sudo`, an internet connection, and about 40 GB of free disk space.
+Requirements: a ChoutesOS or Arch-based computer with `archiso`, `grub`, `base-devel`, `git`, `python-yaml` and `squashfs-tools`, the ChoutesOS signing key in the pacman keyring (`scripts/trust-key.sh`), `sudo` and an internet connection.
 
-1. Check out [choutes-pkgs](https://github.com/Choutes-Project/choutes-pkgs) next to this repository and build its repository with `scripts/release.sh` (output in `out/x86_64`).
-2. Run `scripts/build-aur.sh` as a normal user. It builds the AUR packages of the manifest into the local repository `choutes-local`.
-3. Run `scripts/trust-key.sh` once, then `scripts/build.sh`. Use `scripts/build.sh --release` for the smaller, slower compression used for published images.
-
-The build writes the ISO, its SHA-256 checksum, and its application lock file to `~/choutes-work/iso-build/out`. See the comments at the top of `scripts/build.sh` for the environment variables that change these locations.
+Run `bash build-iso.sh` as your user (`bash build-iso.sh --release` for the smaller, slower compression of published images). It checks the tools, builds the AUR packages and the installer into a local repository, then builds the medium with `scripts/build.sh`. The result is `~/choutes-work/iso-online/out/choutesos-x86_64.iso` and its SHA-256 checksum.
 
 ## Testing in a virtual machine
 
@@ -67,15 +65,15 @@ The forms with `--disk` create a 40 GiB virtual disk for testing the installer; 
 
 ## Live session and first start
 
-The installation medium starts directly into the installer; the Plasma desktop shell (panel and desktop) is not started. The installer's Network page offers to install offline or to connect to Wi-Fi or a network cable first. When the installer is closed without restarting, a menu offers to open it again, restart, or shut down. Before the computer restarts, the boot splash asks to remove the installation medium. No account is created during installation: at the first start of the installed system, Plasma Setup asks for the language, keyboard, time zone, network, and computer name, and creates the first account.
+The installation medium starts directly into the installer; the desktop panel is not started. When the installer is closed without restarting, a menu offers to open it again, restart, or shut down. Before the computer restarts, the boot splash asks to remove the installation medium. No account is created during installation: at the first start of the installed system, the first-start setup asks for the language, keyboard, time zone, network and computer name, and creates the first account.
 
 ## Version
 
-Images are named after their build date and channel, for example `choutes-2026.11.07-stable-x86_64.iso`. The installer shows the same version (`VERSION_ID` in `os-release` of the live system).
+The online medium has no version: it is named `choutesos-x86_64.iso`. The installed system gets its version from the `choutes-release` package.
 
 ## Kernels
 
-The image boots `linux-choutesproject-lts`, the ChoutesOS LTS kernel built for every x86-64 processor ([linux-choutesproject](https://github.com/Choutes-Project/linux-choutesproject)). The Arch Linux LTS kernel (`linux-lts`) is used by the compatibility mode of the boot menu. On x86-64-v3 processors the installation needs the internet and installs `linux-choutesproject`, which becomes the default; both LTS kernels stay installed.
+The medium boots the Arch Linux LTS kernel (`linux-lts`) for the installer, also in the compatibility mode of the boot menu. The installer installs the ChoutesOS kernel `linux-choutes` from the internet; `linux-lts` is not kept on the installed system.
 
 ## Boot menu
 
@@ -85,15 +83,14 @@ BIOS and UEFI computers both start the image with GRUB, from a DVD or a USB stic
 
 ## Known limits
 
-- Secure Boot is not supported. Disable it in your firmware settings to boot the ISO.
-- The Plasma session is Wayland. A virtual machine needs a graphics device with KMS support, such as `virtio-vga`.
-- The default kernel needs a processor with x86-64-v2 support (Intel processors since 2008 and AMD processors since 2011, approximately). Use the LTS kernel entry on older processors; the installer then makes the LTS kernel the default.
-- Proprietary NVIDIA drivers are not included. The open-source Nouveau driver is used instead.
+- Secure Boot must be turned off in the firmware settings to boot the medium.
+- The desktop session is Wayland. A virtual machine needs a graphics device with KMS support, such as `virtio-vga`.
+- The medium uses the open graphics drivers. A computer with NVIDIA graphics gets a notice; the NVIDIA driver is installed after the installation in Driver Manager.
 
 ## Related repositories
 
-- [choutes-pkgs](https://github.com/Choutes-Project/choutes-pkgs): package sources and pacman repository tooling
-- [choutes-calamares-config](https://github.com/Choutes-Project/choutes-calamares-config): installer configuration
+- [ChoutesOS/pkgbuilds](https://github.com/ChoutesOS/pkgbuilds): package sources and pacman repository tooling
+- [ChoutesOS/installer](https://github.com/ChoutesOS/installer): installer configuration
 
 ## Help and bug reports
 

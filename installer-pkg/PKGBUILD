@@ -1,4 +1,4 @@
-# Maintainer: Choutes Project <admin@choutes.com>
+# Maintainer: ChoutesOS <admin@choutes.com>
 # The installer of the online installation medium (branch online of ChoutesOS/installer), built by
 # build-iso.sh into the local repository of the image.
 pkgname=choutes-calamares-config
